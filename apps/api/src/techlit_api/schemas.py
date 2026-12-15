@@ -365,3 +365,39 @@ class AIDirectorProposalRequest(BaseModel):
     project_id: UUID
     command: str = Field(min_length=1, max_length=2000)
     payload: dict[str, object] = Field(default_factory=dict)
+
+
+class WorkflowReleaseCreate(BaseModel):
+    workspace_id: UUID
+    project_id: UUID | None = None
+    release_id: str = Field(min_length=2, max_length=120)
+    name: str = Field(min_length=1, max_length=240)
+    model_id: str = Field(min_length=2, max_length=120)
+    comfyui_version: str = Field(min_length=2, max_length=80)
+    workflow_graph: dict[str, object] = Field(default_factory=dict)
+    bindings: dict[str, object] = Field(default_factory=dict)
+    model_manifest: dict[str, object] = Field(default_factory=dict)
+
+
+class WorkflowReleaseResponse(BaseModel):
+    id: UUID
+    workspace_id: UUID
+    project_id: UUID | None
+    release_id: str
+    name: str
+    model_id: str
+    comfyui_version: str
+    bindings: dict[str, object]
+    model_manifest: dict[str, object]
+    status: str
+
+
+class ComfyExecutionRequest(BaseModel):
+    workspace_id: UUID
+    project_id: UUID
+    workflow_release_id: UUID
+    model_id: str = Field(min_length=2, max_length=120)
+    idempotency_key: str = Field(min_length=8, max_length=200)
+    execution_mode: ExecutionMode = ExecutionMode.LOCAL
+    parameters: dict[str, object] = Field(default_factory=dict)
+    references: list[dict[str, object]] = Field(default_factory=list)

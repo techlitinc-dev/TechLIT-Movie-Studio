@@ -22,11 +22,18 @@ class FakeRunPodGateway:
         if pod_id not in self.active_pods:
             self.active_pods.append(pod_id)
 
+    def delete_pod(self, pod_id: str) -> None:
+        self.calls.append("delete_pod")
+        if pod_id in self.active_pods:
+            self.active_pods.remove(pod_id)
+
 
 class RunPodGateway(Protocol):
     def create_pod(self, *, template_id: str, name: str | None = None) -> str: ...
 
     def start_pod(self, pod_id: str) -> None: ...
+
+    def delete_pod(self, pod_id: str) -> None: ...
 
 
 @dataclass(frozen=True, slots=True)

@@ -6,8 +6,19 @@ from fastapi.middleware.cors import CORSMiddleware
 from techlit_api import __version__
 from techlit_api.database import engine
 from techlit_api.errors import install_error_handlers
+from techlit_api.execution_service import ExecutionService
 from techlit_api.middleware import RequestContextMiddleware
-from techlit_api.routes import artifacts, cloud, health, jobs, lora, providers, story, studio
+from techlit_api.routes import (
+    artifacts,
+    cloud,
+    execution,
+    health,
+    jobs,
+    lora,
+    providers,
+    story,
+    studio,
+)
 from techlit_api.services import ArtifactService, CloudService, JobService, LoRAImportService
 from techlit_api.settings import get_settings
 from techlit_api.story_service import StoryService
@@ -32,10 +43,16 @@ def create_app() -> FastAPI:
     artifact_service = ArtifactService(Path(".runtime/artifacts"))
     studio_service = StudioService(settings=settings, storage_root=Path(".runtime/asset-storage"))
     story_service = StoryService()
+    execution_service = ExecutionService(
+        job_service=job_service,
+        cloud_service=cloud_service,
+        lora_service=lora_service,
+    )
 
     app.state.settings = settings
     app.state.studio_service = studio_service
     app.state.story_service = story_service
+    app.state.execution_service = execution_service
     app.state.job_service = job_service
     app.state.cloud_service = cloud_service
     app.state.lora_service = lora_service
@@ -59,6 +76,7 @@ def create_app() -> FastAPI:
     app.include_router(artifacts.router)
     app.include_router(studio.router)
     app.include_router(story.router)
+    app.include_router(execution.router)
 
     @app.on_event("shutdown")
     async def shutdown() -> None:

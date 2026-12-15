@@ -47,13 +47,13 @@ export function MainShell({ children }: { children: ReactNode }) {
             <Popover label="Workspace profile" open={profileOpen}>
               <div className="techlit-menu">
                 <strong style={{ padding: "8px 12px" }}>TechLIT workspace</strong>
-                <Link href="/settings" onClick={() => setProfileOpen(false)}>
+                <Link href="/settings/cloud" onClick={() => setProfileOpen(false)}>
                   Providers
                 </Link>
-                <Link href="/settings" onClick={() => setProfileOpen(false)}>
+                <Link href="/settings/cloud" onClick={() => setProfileOpen(false)}>
                   Usage
                 </Link>
-                <Link href="/settings" onClick={() => setProfileOpen(false)}>
+                <Link href="/settings/cloud" onClick={() => setProfileOpen(false)}>
                   Audit log
                 </Link>
               </div>

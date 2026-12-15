@@ -157,7 +157,7 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/v1/lora-imports": {
+    "/v1/cloud-sessions/{session_id}/reconcile": {
         parameters: {
             query?: never;
             header?: never;
@@ -166,8 +166,43 @@ export interface paths {
         };
         get?: never;
         put?: never;
+        /** Reconcile Cloud Session */
+        post: operations["reconcile_cloud_session_v1_cloud_sessions__session_id__reconcile_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/lora-imports": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List Lora Imports */
+        get: operations["list_lora_imports_v1_lora_imports_get"];
+        put?: never;
         /** Create Lora Import */
         post: operations["create_lora_import_v1_lora_imports_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/lora-imports/{record_id}/download": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Download Lora Import */
+        post: operations["download_lora_import_v1_lora_imports__record_id__download_post"];
         delete?: never;
         options?: never;
         head?: never;
@@ -739,6 +774,75 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/v1/workflow-releases": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List Workflow Releases */
+        get: operations["list_workflow_releases_v1_workflow_releases_get"];
+        put?: never;
+        /** Create Workflow Release */
+        post: operations["create_workflow_release_v1_workflow_releases_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/workflow-releases/{release_id}/readiness": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Workflow Readiness */
+        get: operations["workflow_readiness_v1_workflow_releases__release_id__readiness_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/workflow-releases/{release_id}/qualify": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Qualify Workflow Release */
+        post: operations["qualify_workflow_release_v1_workflow_releases__release_id__qualify_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/comfy/generations": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Execute Comfy Generation */
+        post: operations["execute_comfy_generation_v1_comfy_generations_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
 }
 export type webhooks = Record<string, never>;
 export interface components {
@@ -970,6 +1074,38 @@ export interface components {
             managed_template_id: string;
             /** Inactivity Cleanup Minutes */
             inactivity_cleanup_minutes: number;
+        };
+        /** ComfyExecutionRequest */
+        ComfyExecutionRequest: {
+            /**
+             * Workspace Id
+             * Format: uuid
+             */
+            workspace_id: string;
+            /**
+             * Project Id
+             * Format: uuid
+             */
+            project_id: string;
+            /**
+             * Workflow Release Id
+             * Format: uuid
+             */
+            workflow_release_id: string;
+            /** Model Id */
+            model_id: string;
+            /** Idempotency Key */
+            idempotency_key: string;
+            /** @default local */
+            execution_mode: components["schemas"]["ExecutionMode"];
+            /** Parameters */
+            parameters?: {
+                [key: string]: unknown;
+            };
+            /** References */
+            references?: {
+                [key: string]: unknown;
+            }[];
         };
         /** ElementCreateFromAssetRequest */
         ElementCreateFromAssetRequest: {
@@ -1543,6 +1679,69 @@ export interface components {
             /** Context */
             ctx?: Record<string, never>;
         };
+        /** WorkflowReleaseCreate */
+        WorkflowReleaseCreate: {
+            /**
+             * Workspace Id
+             * Format: uuid
+             */
+            workspace_id: string;
+            /** Project Id */
+            project_id?: string | null;
+            /** Release Id */
+            release_id: string;
+            /** Name */
+            name: string;
+            /** Model Id */
+            model_id: string;
+            /** Comfyui Version */
+            comfyui_version: string;
+            /** Workflow Graph */
+            workflow_graph?: {
+                [key: string]: unknown;
+            };
+            /** Bindings */
+            bindings?: {
+                [key: string]: unknown;
+            };
+            /** Model Manifest */
+            model_manifest?: {
+                [key: string]: unknown;
+            };
+        };
+        /** WorkflowReleaseResponse */
+        WorkflowReleaseResponse: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /**
+             * Workspace Id
+             * Format: uuid
+             */
+            workspace_id: string;
+            /** Project Id */
+            project_id: string | null;
+            /** Release Id */
+            release_id: string;
+            /** Name */
+            name: string;
+            /** Model Id */
+            model_id: string;
+            /** Comfyui Version */
+            comfyui_version: string;
+            /** Bindings */
+            bindings: {
+                [key: string]: unknown;
+            };
+            /** Model Manifest */
+            model_manifest: {
+                [key: string]: unknown;
+            };
+            /** Status */
+            status: string;
+        };
     };
     responses: never;
     parameters: never;
@@ -1784,6 +1983,59 @@ export interface operations {
             };
         };
     };
+    reconcile_cloud_session_v1_cloud_sessions__session_id__reconcile_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                session_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        [key: string]: unknown;
+                    };
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    list_lora_imports_v1_lora_imports_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["LoRAImportResponse"][];
+                };
+            };
+        };
+    };
     create_lora_import_v1_lora_imports_post: {
         parameters: {
             query?: never;
@@ -1799,6 +2051,37 @@ export interface operations {
         responses: {
             /** @description Successful Response */
             202: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["LoRAImportResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    download_lora_import_v1_lora_imports__record_id__download_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                record_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -3039,6 +3322,169 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["ChangeSetResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    list_workflow_releases_v1_workflow_releases_get: {
+        parameters: {
+            query: {
+                workspace_id: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["WorkflowReleaseResponse"][];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    create_workflow_release_v1_workflow_releases_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["WorkflowReleaseCreate"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["WorkflowReleaseResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    workflow_readiness_v1_workflow_releases__release_id__readiness_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                release_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        [key: string]: unknown;
+                    };
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    qualify_workflow_release_v1_workflow_releases__release_id__qualify_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                release_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["WorkflowReleaseResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    execute_comfy_generation_v1_comfy_generations_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ComfyExecutionRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            202: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        [key: string]: unknown;
+                    };
                 };
             };
             /** @description Validation Error */

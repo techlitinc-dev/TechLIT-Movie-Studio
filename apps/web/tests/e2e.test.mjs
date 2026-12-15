@@ -15,6 +15,8 @@ test("Phase 01 through Phase 03 routes are present", () => {
     "app/video/page.tsx",
     "app/audio/page.tsx",
     "app/assets/page.tsx",
+    "app/settings/page.tsx",
+    "app/settings/cloud/page.tsx",
     "app/studio/page.tsx",
     "app/p/[projectSlug]/page.tsx",
     "app/p/[projectSlug]/elements/page.tsx",
@@ -27,6 +29,7 @@ test("Phase 01 through Phase 03 routes are present", () => {
     "components/generators/VideoStudio.tsx",
     "components/generators/AudioStudio.tsx",
     "components/assets/AssetsWorkspace.tsx",
+    "components/cloud/CloudSettingsWorkspace.tsx",
     "components/studio/ElementsWorkspace.tsx",
     "components/studio/StoryWorkspace.tsx",
     "components/studio/ShotsWorkspace.tsx"
@@ -108,4 +111,15 @@ test("Phase 03 workspaces expose scoped knowledge and prompt controls", () => {
   assert.match(shots, /prompts\/\$\{lane\}\/compile/);
   assert.match(shots, /\/v1\/prompt-versions\/\$\{selectedPrompt\.id\}/);
   assert.match(shots, /\/v1\/change-sets\/\$\{String\(change\.id\)\}\/apply/);
+});
+
+test("Phase 04 cloud workspace exposes managed RunPod and volume controls", () => {
+  const cloud = read("components/cloud/CloudSettingsWorkspace.tsx");
+  assert.match(cloud, /Managed RunPod template bii5d425kp/);
+  assert.match(cloud, /\/v1\/runpods/);
+  assert.match(cloud, /\/v1\/projects\/\$\{selectedProjectId\}\/cloud-session/);
+  assert.match(cloud, /\/v1\/cloud-sessions\/\$\{session\.id\}\/reconcile/);
+  assert.match(cloud, /\/v1\/workflow-releases/);
+  assert.match(cloud, /\/v1\/lora-imports\/\$\{created\.id\}\/download/);
+  assert.match(cloud, /20-minute cleanup/);
 });

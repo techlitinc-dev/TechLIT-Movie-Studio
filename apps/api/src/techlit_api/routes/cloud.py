@@ -67,3 +67,14 @@ async def list_eligible_pods(
     service: CloudService = Depends(get_cloud_service),
 ) -> list[dict[str, object]]:
     return service.eligible_pods()
+
+
+@router.post("/v1/cloud-sessions/{session_id}/reconcile", status_code=200)
+async def reconcile_cloud_session(
+    session_id: str,
+    request: Request,
+    _actor=Depends(require_permission("cloud:execute")),
+    service: CloudService = Depends(get_cloud_service),
+) -> dict[str, object]:
+    service.get(session_id)
+    return service.reconcile_managed_pods()

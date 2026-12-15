@@ -1,6 +1,7 @@
 import hashlib
 import secrets
 from dataclasses import dataclass
+from datetime import UTC, datetime
 from pathlib import Path
 from uuid import NAMESPACE_URL, uuid4, uuid5
 
@@ -81,9 +82,7 @@ class JobService:
             validate_media_model(model_id)
 
         state = (
-            JobState.WAITING_FOR_CLOUD
-            if execution_mode == ExecutionMode.LOCAL
-            else JobState.QUEUED
+            JobState.WAITING_FOR_CLOUD if execution_mode == ExecutionMode.LOCAL else JobState.QUEUED
         )
         record = JobRecord(
             job_id=str(uuid4()),
@@ -144,6 +143,7 @@ class CloudPodRecord:
     network_volume_id: str
     runtime_state: str
     health: str
+    last_activity_at: datetime
 
     def response(self) -> dict[str, object]:
         return {
@@ -186,8 +186,50 @@ class CloudService:
                 network_volume_id=settings.runpod_network_volume_id or "template-volume",
                 runtime_state="idle",
                 health="healthy",
+                last_activity_at=datetime.now(UTC),
             )
         ]
+
+    def _touch_pod(self, pod_id: str) -> None:
+        pod = next((item for item in self.pods if item.pod_id == pod_id), None)
+        if pod is not None:
+            pod.last_activity_at = datetime.now(UTC)
+            pod.runtime_state = "active"
+            pod.health = "healthy"
+
+    def reconcile_managed_pods(self, now: datetime | None = None) -> dict[str, object]:
+        checked_at = now or datetime.now(UTC)
+        deleted: list[str] = []
+        for pod in self.pods:
+            age = checked_at - pod.last_activity_at
+            if pod.runtime_state == "active" and age.total_seconds() >= (
+                self.template_policy.inactivity_cleanup_minutes * 60
+            ):
+                self.gateway.delete_pod(pod.pod_id)
+                pod.runtime_state = "deleted"
+                pod.health = "unknown"
+                deleted.append(pod.pod_id)
+        for session in self.sessions.values():
+            if session.selected_pod_id in deleted:
+                session.state = "pod_deleted"
+        return {
+            "template_id": self.template_policy.template_id,
+            "inactivity_cleanup_minutes": self.template_policy.inactivity_cleanup_minutes,
+            "deleted_pods": deleted,
+            "pods": self.eligible_pods(),
+        }
+
+    def require_ready_pod(self, project_id: str) -> str:
+        pod_id = self.selected_pods.get(project_id)
+        if pod_id is None:
+            raise PolicyError(
+                "Cloud execution requires an explicit cloud session and Pod selection."
+            )
+        pod = next((item for item in self.pods if item.pod_id == pod_id), None)
+        if pod is None or pod.runtime_state == "deleted":
+            raise PolicyError("Selected Pod was removed by the managed template cleanup.")
+        self._touch_pod(pod_id)
+        return pod_id
 
     def create_or_update_session(
         self,
@@ -229,14 +271,29 @@ class CloudService:
             self.authorizer.authorize("create_pod", actor, policy)
             pod_id = self.gateway.create_pod(template_id=self.template_policy.template_id)
             selected_pod_id = pod_id
+            self.pods.append(
+                CloudPodRecord(
+                    id=str(uuid4()),
+                    pod_id=pod_id,
+                    name="MiniMax managed template",
+                    template_id=self.template_policy.template_id,
+                    gpu="configured-by-template",
+                    data_center=self.settings.runpod_datacenter_id or "template-default",
+                    network_volume_id=self.settings.runpod_network_volume_id or "template-volume",
+                    runtime_state="active",
+                    health="healthy",
+                    last_activity_at=datetime.now(UTC),
+                )
+            )
         elif selected_pod_id is not None:
             self.authorizer.authorize("bind_pod", actor, policy)
             pod = next((item for item in self.pods if item.id == selected_pod_id), None)
-            if pod is None:
+            if pod is None or pod.runtime_state == "deleted":
                 raise PolicyError(
                     f"Selected Pod '{selected_pod_id}' is not eligible for this project."
                 )
             selected_pod_id = pod.pod_id
+            self._touch_pod(selected_pod_id)
         else:
             raise PolicyError(
                 "Cloud mode requires an existing Pod selection or explicit create_pod=true."
@@ -324,6 +381,9 @@ class LoRAImportService:
         )
         self.records[record.id] = record
         return record
+
+    def list(self) -> list[LoRAImportRecord]:
+        return list(self.records.values())
 
     def get(self, record_id: str) -> LoRAImportRecord:
         try:

@@ -84,3 +84,48 @@ export interface PromptVersion {
   approval_status: string;
   stale: boolean;
 }
+
+export interface CloudPod {
+  id: string;
+  pod_id: string;
+  name: string;
+  template_id: string;
+  gpu: string;
+  data_center: string;
+  network_volume_id: string;
+  runtime_state: string;
+  health: "unknown" | "healthy" | "unhealthy";
+}
+
+export interface CloudSession {
+  id: string;
+  project_id: string;
+  state: string;
+  selected_pod_id: string | null;
+  network_volume_id: string | null;
+  managed_template_id: string;
+  inactivity_cleanup_minutes: number;
+}
+
+export interface WorkflowRelease {
+  id: string;
+  workspace_id: string;
+  project_id: string | null;
+  release_id: string;
+  name: string;
+  model_id: string;
+  comfyui_version: string;
+  bindings: Record<string, unknown>;
+  model_manifest: Record<string, unknown>;
+  status: string;
+}
+
+export interface LoRAImportRecord {
+  id: string;
+  job_id: string;
+  state: string;
+  source_url: string;
+  display_name: string;
+  intended_workflow: string;
+  manifest: Record<string, unknown>;
+}

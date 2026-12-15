@@ -290,6 +290,26 @@ class LoRAImport(Base):
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow)
 
 
+class WorkflowRelease(Base):
+    __tablename__ = "workflow_release"
+
+    id: Mapped[str] = mapped_column(String(36), primary_key=True, default=new_id)
+    workspace_id: Mapped[str] = mapped_column(ForeignKey("workspace.id"), index=True)
+    project_id: Mapped[str | None] = mapped_column(ForeignKey("project.id"), index=True)
+    release_id: Mapped[str] = mapped_column(String(120), nullable=False, unique=True)
+    name: Mapped[str] = mapped_column(String(240), nullable=False)
+    model_id: Mapped[str] = mapped_column(String(120), nullable=False, index=True)
+    comfyui_version: Mapped[str] = mapped_column(String(80), nullable=False)
+    workflow_graph: Mapped[dict] = mapped_column(JSON, nullable=False, default=dict)
+    bindings: Mapped[dict] = mapped_column(JSON, nullable=False, default=dict)
+    model_manifest: Mapped[dict] = mapped_column(JSON, nullable=False, default=dict)
+    status: Mapped[str] = mapped_column(String(40), nullable=False, default="draft")
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow)
+    updated_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), default=utcnow, onupdate=utcnow
+    )
+
+
 class Folder(Base):
     __tablename__ = "folder"
 
