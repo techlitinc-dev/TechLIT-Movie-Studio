@@ -1,7 +1,7 @@
 import type { ButtonHTMLAttributes, ReactNode } from "react";
 
 export interface ButtonProps extends ButtonHTMLAttributes<HTMLButtonElement> {
-  variant?: "primary" | "secondary";
+  variant?: "primary" | "secondary" | "ghost";
   children: ReactNode;
 }
 
@@ -9,6 +9,7 @@ export function Button({ variant = "secondary", children, type = "button", ...pr
   const className = [
     "techlit-button",
     variant === "primary" ? "techlit-button--primary" : undefined,
+    variant === "ghost" ? "techlit-button--ghost" : undefined,
     props.className
   ]
     .filter(Boolean)

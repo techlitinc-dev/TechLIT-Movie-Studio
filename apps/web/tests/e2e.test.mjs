@@ -1,9 +1,69 @@
 import assert from "node:assert/strict";
-import { existsSync } from "node:fs";
+import { existsSync, readFileSync } from "node:fs";
 import test from "node:test";
 
-test("Phase 00 web foundation routes are present", () => {
-  for (const route of ["app/page.tsx", "app/layout.tsx", "components/FoundationStatus.tsx"]) {
-    assert.equal(existsSync(new URL(`../${route}`, import.meta.url)), true, route);
+const root = new URL("../", import.meta.url);
+
+function read(path) {
+  return readFileSync(new URL(path, root), "utf8");
+}
+
+test("Phase 01 routes are present", () => {
+  const routes = [
+    "app/page.tsx",
+    "app/image/page.tsx",
+    "app/video/page.tsx",
+    "app/audio/page.tsx",
+    "app/assets/page.tsx",
+    "app/studio/page.tsx",
+    "app/p/[projectSlug]/page.tsx",
+    "app/p/[projectSlug]/[...section]/page.tsx",
+    "components/layout/MainShell.tsx",
+    "components/layout/StudioShell.tsx",
+    "components/generators/ImageStudio.tsx",
+    "components/generators/VideoStudio.tsx",
+    "components/generators/AudioStudio.tsx",
+    "components/assets/AssetsWorkspace.tsx"
+  ];
+  for (const route of routes) {
+    assert.equal(existsSync(new URL(route, root)), true, route);
   }
+});
+
+test("design system exposes required accessible primitives and responsive rules", () => {
+  const controls = read("../../packages/ui/src/controls.tsx");
+  const overlay = read("../../packages/ui/src/overlay.tsx");
+  const styles = read("../../packages/ui/src/styles.css");
+
+  assert.match(controls, /role="switch"/);
+  assert.match(controls, /role="tablist"/);
+  assert.match(controls, /aria-selected=/);
+  assert.match(overlay, /aria-modal="true"/);
+  assert.match(overlay, /role="dialog"/);
+  assert.match(styles, /@media \(max-width: 1439px\)/);
+  assert.match(styles, /@media \(max-width: 1023px\)/);
+  assert.match(styles, /@media \(max-width: 767px\)/);
+  assert.match(styles, /prefers-reduced-motion: reduce/);
+  assert.match(styles, /--techlit-accent-text: #111400/);
+});
+
+test("model pickers expose only approved media models", () => {
+  const composer = read("../../packages/ui/src/composer.tsx");
+  assert.match(composer, /"minimax_h3_image"/);
+  assert.match(composer, /"gpt_image"/);
+  assert.match(composer, /"minimax_h3_ref2va"/);
+  assert.match(composer, /"minimax_h3_fl2va"/);
+  assert.doesNotMatch(
+    composer,
+    /Seedance|Kling|Nano Banana|Seedream|Eleven|ByteDance|FLUX|Wan 3|Genjutsu|Katana|Recraft|Ideogram/
+  );
+});
+
+test("main and cinema shells preserve navigation and mode state semantics", () => {
+  const main = read("components/layout/MainShell.tsx");
+  const studio = read("components/layout/StudioShell.tsx");
+  assert.match(main, /aria-current=\{pathname === item\.href \? "page" : undefined\}/);
+  assert.match(studio, /aria-pressed=\{mode === "image"\}/);
+  assert.match(studio, /aria-pressed=\{mode === "video"\}/);
+  assert.match(studio, /RunPod bii5d425kp/);
 });
