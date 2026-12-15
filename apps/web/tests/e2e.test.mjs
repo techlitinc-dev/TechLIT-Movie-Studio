@@ -17,6 +17,7 @@ test("Phase 01 through Phase 03 routes are present", () => {
     "app/assets/page.tsx",
     "app/settings/page.tsx",
     "app/settings/cloud/page.tsx",
+    "app/settings/ops/page.tsx",
     "app/studio/page.tsx",
     "app/p/[projectSlug]/page.tsx",
     "app/p/[projectSlug]/elements/page.tsx",
@@ -34,6 +35,7 @@ test("Phase 01 through Phase 03 routes are present", () => {
     "components/generators/AudioStudio.tsx",
     "components/assets/AssetsWorkspace.tsx",
     "components/cloud/CloudSettingsWorkspace.tsx",
+    "components/cloud/OpsWorkspace.tsx",
     "components/studio/ElementsWorkspace.tsx",
     "components/studio/StoryWorkspace.tsx",
     "components/studio/ShotsWorkspace.tsx",
@@ -119,6 +121,18 @@ test("Phase 03 workspaces expose scoped knowledge and prompt controls", () => {
   assert.match(shots, /prompts\/\$\{lane\}\/compile/);
   assert.match(shots, /\/v1\/prompt-versions\/\$\{selectedPrompt\.id\}/);
   assert.match(shots, /\/v1\/change-sets\/\$\{String\(change\.id\)\}\/apply/);
+});
+
+test("Phase 09 Ops workspace exposes status, usage, backup, and launch checks", () => {
+  const ops = read("components/cloud/OpsWorkspace.tsx");
+  const workflow = read("../../.github/workflows/ci.yml");
+  const packageJson = read("../../package.json");
+  assert.match(ops, /\/v1\/ops\/status/);
+  assert.match(ops, /\/v1\/ops\/usage/);
+  assert.match(ops, /\/v1\/ops\/projects\/\$\{selectedProjectId\}\/backups/);
+  assert.match(ops, /\/v1\/ops\/launch-rehearsal/);
+  assert.match(workflow, /Enforce approved model boundary/);
+  assert.match(packageJson, /policy:models/);
 });
 
 test("Phase 08 Review and Timeline workspaces expose finishing APIs", () => {

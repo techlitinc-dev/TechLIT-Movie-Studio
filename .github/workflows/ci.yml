@@ -64,6 +64,9 @@ jobs:
       - name: Lint
         run: pnpm lint
 
+      - name: Enforce approved model boundary
+        run: pnpm policy:models
+
       - name: Typecheck
         run: pnpm typecheck
 

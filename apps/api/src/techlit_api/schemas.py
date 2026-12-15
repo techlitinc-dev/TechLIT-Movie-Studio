@@ -521,3 +521,9 @@ class TimelineUpdate(BaseModel):
     name: str | None = Field(default=None, min_length=1, max_length=240)
     tracks: dict[str, object] | None = None
     status: str | None = Field(default=None, pattern="^(draft|review|locked)$")
+
+
+class ProjectRestoreRequest(BaseModel):
+    backup_id: UUID
+    workspace_id: UUID
+    title: str = Field(min_length=1, max_length=200)

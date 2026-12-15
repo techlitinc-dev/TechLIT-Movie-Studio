@@ -54,5 +54,11 @@ def test_openapi_contains_core_contract(client):
         "/v1/timelines/{timeline_id}/lock",
         "/v1/timelines/{timeline_id}/export",
         "/v1/deliveries/{delivery_id}",
+        "/v1/ops/status",
+        "/v1/ops/usage",
+        "/v1/ops/projects/{project_id}/backups",
+        "/v1/ops/project-restore",
+        "/v1/ops/launch-rehearsal",
+        "/v1/ops/reports/{report_id}",
     ]:
         assert path in paths

@@ -35,6 +35,9 @@ export function MainShell({ children }: { children: ReactNode }) {
           <Link href="/assets">
             <Button variant="ghost">Assets</Button>
           </Link>
+          <Link href="/settings/ops">
+            <Button variant="ghost">Ops</Button>
+          </Link>
           <span style={{ position: "relative" }}>
             <Button
               aria-expanded={profileOpen}

@@ -10,7 +10,8 @@ from techlit_api.editorial_service import EditorialService
 from techlit_api.errors import install_error_handlers
 from techlit_api.execution_service import ExecutionService
 from techlit_api.image_service import ImageStudioService
-from techlit_api.middleware import RequestContextMiddleware
+from techlit_api.middleware import RequestContextMiddleware, SecurityHeadersMiddleware
+from techlit_api.ops_service import OpsService
 from techlit_api.routes import (
     artifacts,
     canvas,
@@ -21,6 +22,7 @@ from techlit_api.routes import (
     image,
     jobs,
     lora,
+    ops,
     providers,
     story,
     studio,
@@ -64,6 +66,11 @@ def create_app() -> FastAPI:
         video_service=video_service,
     )
     editorial_service = EditorialService(storage_root=Path(".runtime/deliveries"))
+    ops_service = OpsService(
+        settings=settings,
+        studio_service=studio_service,
+        storage_root=Path(".runtime/ops"),
+    )
 
     app.state.settings = settings
     app.state.studio_service = studio_service
@@ -73,6 +80,7 @@ def create_app() -> FastAPI:
     app.state.video_service = video_service
     app.state.canvas_service = canvas_service
     app.state.editorial_service = editorial_service
+    app.state.ops_service = ops_service
     app.state.job_service = job_service
     app.state.cloud_service = cloud_service
     app.state.lora_service = lora_service
@@ -85,6 +93,7 @@ def create_app() -> FastAPI:
         allow_methods=["*"],
         allow_headers=["*"],
     )
+    app.add_middleware(SecurityHeadersMiddleware)
     app.add_middleware(RequestContextMiddleware)
     install_error_handlers(app)
 
@@ -101,6 +110,7 @@ def create_app() -> FastAPI:
     app.include_router(video.router)
     app.include_router(canvas.router)
     app.include_router(editorial.router)
+    app.include_router(ops.router)
 
     @app.on_event("shutdown")
     async def shutdown() -> None:

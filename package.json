@@ -14,6 +14,7 @@
     "typecheck": "corepack pnpm -r typecheck",
     "test": "corepack pnpm -r test && python3 -m pytest apps/api/tests packages/techlit-common/tests apps/worker/tests",
     "test:e2e": "corepack pnpm --filter @techlit/web test:e2e",
-    "contracts:generate": "python3 apps/api/scripts/export_openapi.py && corepack pnpm --filter @techlit/contracts generate"
+    "contracts:generate": "python3 apps/api/scripts/export_openapi.py && corepack pnpm --filter @techlit/contracts generate",
+    "policy:models": "python3 apps/api/scripts/check_model_boundary.py"
   }
 }
