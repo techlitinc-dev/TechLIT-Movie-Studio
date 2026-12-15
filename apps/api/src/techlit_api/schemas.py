@@ -498,3 +498,26 @@ class AssetShareCreate(BaseModel):
 
 class AssetReviewRequest(BaseModel):
     status: str = Field(pattern="^(draft|changes_requested|approved|rejected|stale)$")
+
+
+class ReviewCommentCreate(BaseModel):
+    body: str = Field(min_length=1, max_length=4000)
+    timecode: str = Field(default="00:00:00:00", max_length=40)
+
+
+class ReviewDecisionRequest(BaseModel):
+    status: str = Field(pattern="^(approved|rejected|changes_requested)$")
+    scene_id: str | None = Field(default=None, max_length=80)
+    subject: str | None = Field(default=None, max_length=200)
+    continuity: dict[str, object] = Field(default_factory=dict)
+
+
+class TimelineCreate(BaseModel):
+    name: str = Field(min_length=1, max_length=240)
+    tracks: dict[str, object] = Field(default_factory=dict)
+
+
+class TimelineUpdate(BaseModel):
+    name: str | None = Field(default=None, min_length=1, max_length=240)
+    tracks: dict[str, object] | None = None
+    status: str | None = Field(default=None, pattern="^(draft|review|locked)$")

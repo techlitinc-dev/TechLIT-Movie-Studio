@@ -26,6 +26,7 @@ def auth_headers() -> dict[str, str]:
             "job:create,cloud:execute,lora:import,artifact:create,project:create,"
             "project:export,asset:create,asset:review,element:create,element:approve,"
             "rights:manage,story:edit,ai:propose,prompt:compile,change:manage,"
-            "workflow:manage,image:generate,video:generate,canvas:execute,asset:share"
+            "workflow:manage,image:generate,video:generate,canvas:execute,asset:share,"
+            "editorial:manage"
         ),
     }

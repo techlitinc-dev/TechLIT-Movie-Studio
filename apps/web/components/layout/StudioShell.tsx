@@ -23,6 +23,8 @@ const sidebarItems = [
   { href: "/p/test-ad/story", label: "Story" },
   { href: "/p/test-ad/shots", label: "Shots" },
   { href: "/p/test-ad/sequence", label: "Sequence" },
+  { href: "/p/test-ad/review", label: "Review" },
+  { href: "/p/test-ad/timeline", label: "Timeline" },
   { href: "/p/test-ad/elements", label: "Elements" },
   { href: "/p/test-ad/canvas", label: "Canvas" },
   { href: "/p/test-ad/timeline", label: "Timeline" },

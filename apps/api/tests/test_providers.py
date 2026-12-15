@@ -47,5 +47,12 @@ def test_openapi_contains_core_contract(client):
         "/v1/projects/{project_id}/pilot-gate",
         "/v1/asset-shares",
         "/v1/assets/{asset_id}/review",
+        "/v1/projects/{project_id}/review-queue",
+        "/v1/assets/{asset_id}/comments",
+        "/v1/assets/{asset_id}/decision",
+        "/v1/projects/{project_id}/timelines",
+        "/v1/timelines/{timeline_id}/lock",
+        "/v1/timelines/{timeline_id}/export",
+        "/v1/deliveries/{delivery_id}",
     ]:
         assert path in paths

@@ -6,6 +6,7 @@ from fastapi.middleware.cors import CORSMiddleware
 from techlit_api import __version__
 from techlit_api.canvas_service import CanvasService
 from techlit_api.database import engine
+from techlit_api.editorial_service import EditorialService
 from techlit_api.errors import install_error_handlers
 from techlit_api.execution_service import ExecutionService
 from techlit_api.image_service import ImageStudioService
@@ -14,6 +15,7 @@ from techlit_api.routes import (
     artifacts,
     canvas,
     cloud,
+    editorial,
     execution,
     health,
     image,
@@ -61,6 +63,7 @@ def create_app() -> FastAPI:
         image_service=image_service,
         video_service=video_service,
     )
+    editorial_service = EditorialService(storage_root=Path(".runtime/deliveries"))
 
     app.state.settings = settings
     app.state.studio_service = studio_service
@@ -69,6 +72,7 @@ def create_app() -> FastAPI:
     app.state.image_service = image_service
     app.state.video_service = video_service
     app.state.canvas_service = canvas_service
+    app.state.editorial_service = editorial_service
     app.state.job_service = job_service
     app.state.cloud_service = cloud_service
     app.state.lora_service = lora_service
@@ -96,6 +100,7 @@ def create_app() -> FastAPI:
     app.include_router(image.router)
     app.include_router(video.router)
     app.include_router(canvas.router)
+    app.include_router(editorial.router)
 
     @app.on_event("shutdown")
     async def shutdown() -> None:

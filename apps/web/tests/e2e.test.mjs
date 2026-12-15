@@ -24,6 +24,8 @@ test("Phase 01 through Phase 03 routes are present", () => {
     "app/p/[projectSlug]/shots/page.tsx",
     "app/p/[projectSlug]/sequence/page.tsx",
     "app/p/[projectSlug]/canvas/page.tsx",
+    "app/p/[projectSlug]/review/page.tsx",
+    "app/p/[projectSlug]/timeline/page.tsx",
     "app/p/[projectSlug]/[...section]/page.tsx",
     "components/layout/MainShell.tsx",
     "components/layout/StudioShell.tsx",
@@ -36,7 +38,9 @@ test("Phase 01 through Phase 03 routes are present", () => {
     "components/studio/StoryWorkspace.tsx",
     "components/studio/ShotsWorkspace.tsx",
     "components/studio/SequenceWorkspace.tsx",
-    "components/studio/CanvasWorkspace.tsx"
+    "components/studio/CanvasWorkspace.tsx",
+    "components/studio/ReviewWorkspace.tsx",
+    "components/studio/TimelineWorkspace.tsx"
   ];
   for (const route of routes) {
     assert.equal(existsSync(new URL(route, root)), true, route);
@@ -115,6 +119,19 @@ test("Phase 03 workspaces expose scoped knowledge and prompt controls", () => {
   assert.match(shots, /prompts\/\$\{lane\}\/compile/);
   assert.match(shots, /\/v1\/prompt-versions\/\$\{selectedPrompt\.id\}/);
   assert.match(shots, /\/v1\/change-sets\/\$\{String\(change\.id\)\}\/apply/);
+});
+
+test("Phase 08 Review and Timeline workspaces expose finishing APIs", () => {
+  const review = read("components/studio/ReviewWorkspace.tsx");
+  const timeline = read("components/studio/TimelineWorkspace.tsx");
+  assert.match(review, /\/v1\/projects\/\$\{project\.id\}\/review-queue/);
+  assert.match(review, /\/v1\/assets\/\$\{selectedAsset\.id\}\/comments/);
+  assert.match(review, /\/v1\/assets\/\$\{selectedAsset\.id\}\/decision/);
+  assert.match(review, /Outgoing continuity JSON/);
+  assert.match(timeline, /\/v1\/projects\/\$\{project\.id\}\/timelines/);
+  assert.match(timeline, /\/v1\/timelines\/\$\{selectedTimeline\.id\}\/lock/);
+  assert.match(timeline, /\/v1\/timelines\/\$\{selectedTimeline\.id\}\/export/);
+  assert.match(timeline, /Non-destructive revisions/);
 });
 
 test("Phase 07 Canvas, Sequence, and share controls use project-scoped APIs", () => {
