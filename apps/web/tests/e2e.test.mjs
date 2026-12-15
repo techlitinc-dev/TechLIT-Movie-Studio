@@ -113,6 +113,17 @@ test("Phase 03 workspaces expose scoped knowledge and prompt controls", () => {
   assert.match(shots, /\/v1\/change-sets\/\$\{String\(change\.id\)\}\/apply/);
 });
 
+test("Phase 05 Image Studio uses API-backed generation and builders", () => {
+  const image = read("components/generators/ImageStudio.tsx");
+  assert.match(image, /\/v1\/assets/);
+  assert.match(image, /\/v1\/image\/generations/);
+  assert.match(image, /\/v1\/cast-builders\/generate/);
+  assert.match(image, /\/v1\/location-builders\/generate/);
+  assert.match(image, /\/v1\/images\/\$\{selectedAsset\.id\}\/edit/);
+  assert.match(image, /Eight structured steps/);
+  assert.match(image, /Turn to video/);
+});
+
 test("Phase 04 cloud workspace exposes managed RunPod and volume controls", () => {
   const cloud = read("components/cloud/CloudSettingsWorkspace.tsx");
   assert.match(cloud, /Managed RunPod template bii5d425kp/);

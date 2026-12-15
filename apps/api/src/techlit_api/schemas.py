@@ -401,3 +401,40 @@ class ComfyExecutionRequest(BaseModel):
     execution_mode: ExecutionMode = ExecutionMode.LOCAL
     parameters: dict[str, object] = Field(default_factory=dict)
     references: list[dict[str, object]] = Field(default_factory=list)
+
+
+class ImageGenerationRequest(BaseModel):
+    workspace_id: UUID
+    project_id: UUID | None = None
+    model_id: str = Field(min_length=2, max_length=120)
+    prompt: str = Field(min_length=1, max_length=8000)
+    parameters: dict[str, object] = Field(default_factory=dict)
+    references: list[UUID] = Field(default_factory=list)
+    idempotency_key: str | None = Field(default=None, min_length=8, max_length=200)
+
+
+class CastBuilderGenerateRequest(BaseModel):
+    workspace_id: UUID
+    project_id: UUID
+    model_id: str = Field(default="minimax_h3_image", max_length=120)
+    fields: dict[str, object] = Field(default_factory=dict)
+    create_element: bool = True
+    idempotency_key: str | None = Field(default=None, min_length=8, max_length=200)
+
+
+class LocationBuilderGenerateRequest(BaseModel):
+    workspace_id: UUID
+    project_id: UUID
+    model_id: str = Field(default="minimax_h3_image", max_length=120)
+    prompt: str = Field(min_length=1, max_length=8000)
+    color_transfer: dict[str, object] = Field(default_factory=dict)
+    camera: dict[str, object] = Field(default_factory=dict)
+    parameters: dict[str, object] = Field(default_factory=dict)
+    idempotency_key: str | None = Field(default=None, min_length=8, max_length=200)
+
+
+class ImageEditRequest(BaseModel):
+    model_id: str = Field(min_length=2, max_length=120)
+    goal: str = Field(min_length=1, max_length=4000)
+    preserve: list[str] = Field(default_factory=list)
+    parameters: dict[str, object] = Field(default_factory=dict)

@@ -33,5 +33,9 @@ def test_openapi_contains_core_contract(client):
         "/v1/comfy/generations",
         "/v1/cloud-sessions/{session_id}/reconcile",
         "/v1/lora-imports/{record_id}/download",
+        "/v1/image/generations",
+        "/v1/cast-builders/generate",
+        "/v1/location-builders/generate",
+        "/v1/images/{asset_id}/edit",
     ]:
         assert path in paths

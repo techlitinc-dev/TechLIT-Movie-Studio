@@ -220,6 +220,73 @@ class StudioService:
         db.refresh(asset)
         return asset
 
+    def create_derived_asset(
+        self,
+        db: Session,
+        *,
+        parent_asset_id: str,
+        filename: str,
+        declared_content_type: str,
+        content_base64: str,
+        transform_manifest: dict[str, Any],
+    ) -> Asset:
+        parent = db.get(Asset, parent_asset_id)
+        if parent is None or parent.deleted_at is not None:
+            raise PolicyError("A visible parent Asset is required for a derived Asset.")
+        try:
+            content = base64.b64decode(content_base64, validate=True)
+        except (binascii.Error, ValueError) as exc:
+            raise PolicyError("Derived Asset content_base64 is invalid.") from exc
+        if not content or len(content) > MAX_ASSET_BYTES:
+            raise PolicyError("Derived Asset must be non-empty and smaller than 100 MB.")
+        kind, detected_type = _detect_media(content)
+        if _normalize_declared_type(declared_content_type) != detected_type:
+            message = (
+                f"Declared content type '{declared_content_type}' does not match "
+                f"detected '{detected_type}'."
+            )
+            raise PolicyError(message)
+        asset = Asset(
+            id=str(uuid4()),
+            workspace_id=parent.workspace_id,
+            project_id=parent.project_id,
+            kind=kind,
+            name=f"{parent.name} · edit",
+            rights_status=parent.rights_status,
+        )
+        db.add(asset)
+        db.flush()
+        storage_dir = self.storage_root / asset.id
+        storage_dir.mkdir(parents=True, exist_ok=True)
+        storage_path = storage_dir / f"v1-{filename}"
+        temporary_path = storage_path.with_name(storage_path.name + ".tmp")
+        temporary_path.write_bytes(content)
+        temporary_path.replace(storage_path)
+        parent_version = self._latest_asset_version(db, parent.id)
+        version = AssetVersion(
+            id=str(uuid4()),
+            asset_id=asset.id,
+            version=1,
+            filename=filename,
+            content_type=detected_type,
+            byte_size=len(content),
+            sha256=_sha256(content),
+            storage_key=str(storage_path),
+            media_metadata={
+                "detected_content_type": detected_type,
+                "declared_content_type": declared_content_type,
+                "source_asset_id": parent.id,
+                "source_asset_version_id": parent_version.id,
+                "transform": transform_manifest,
+            },
+        )
+        db.add(version)
+        db.flush()
+        asset.current_version_id = version.id
+        db.commit()
+        db.refresh(asset)
+        return asset
+
     def _latest_asset_version(self, db: Session, asset_id: str) -> AssetVersion:
         version = (
             db.execute(
