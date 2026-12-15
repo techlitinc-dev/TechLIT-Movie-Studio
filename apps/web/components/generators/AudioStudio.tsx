@@ -13,6 +13,7 @@ import {
   Textarea
 } from "@techlit/ui";
 import { apiFetch, DEV_WORKSPACE_ID } from "@/lib/api";
+import { mediaPlaceholder } from "@/lib/placeholders";
 import type { Asset } from "@/lib/studio-types";
 
 export function AudioStudio() {
@@ -193,14 +194,26 @@ export function AudioStudio() {
         </section>
         <MediaGrid>
           {audios.map((asset) => (
-            <MediaCard aspect="audio" key={asset.id} label="WAV" title={asset.name}>
+            <MediaCard
+              aspect="audio"
+              imageSrc={mediaPlaceholder("audio")}
+              key={asset.id}
+              label="WAV"
+              title={asset.name}
+            >
               <Button onClick={() => setSelectedAudio(asset)} variant="ghost">
                 Open
               </Button>
             </MediaCard>
           ))}
           {videos.map((asset) => (
-            <MediaCard aspect="video" key={asset.id} label="Video" title={asset.name}>
+            <MediaCard
+              aspect="video"
+              imageSrc={mediaPlaceholder("video")}
+              key={asset.id}
+              label="Video"
+              title={asset.name}
+            >
               <Button onClick={() => setSelectedVideo(asset)} variant="ghost">
                 Use
               </Button>

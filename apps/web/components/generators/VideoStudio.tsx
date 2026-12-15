@@ -16,7 +16,10 @@ import {
   Textarea,
   VideoPlayer
 } from "@techlit/ui";
+import { OptionPickerDialog } from "@/components/options/OptionPickerDialog";
 import { apiFetch, DEV_WORKSPACE_ID } from "@/lib/api";
+import { optionLabel } from "@/lib/option-thumbnails";
+import { mediaPlaceholder } from "@/lib/placeholders";
 import type { Asset } from "@/lib/studio-types";
 
 interface VideoGenerationResponse {
@@ -36,6 +39,8 @@ export function VideoStudio() {
   const [editAction, setEditAction] = useState("trim");
   const [editGoal, setEditGoal] = useState("");
   const [editOpen, setEditOpen] = useState(false);
+  const [presetOpen, setPresetOpen] = useState(false);
+  const [stylePreset, setStylePreset] = useState("general");
   const [error, setError] = useState<string | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
 
@@ -79,7 +84,13 @@ export function VideoStudio() {
           workspace_id: DEV_WORKSPACE_ID,
           model_id: model,
           prompt,
-          parameters: { width: 1344, height: 768, fps: 24, frame_count: 124 },
+          parameters: {
+            width: 1344,
+            height: 768,
+            fps: 24,
+            frame_count: 124,
+            style_preset: stylePreset
+          },
           references,
           keyframes,
           native_audio: true,
@@ -206,6 +217,7 @@ export function VideoStudio() {
         />
         <div style={{ display: "flex", flexWrap: "wrap", gap: 8 }}>
           <ModelPicker modality="video" onChange={setModel} value={model} />
+          <ControlPill label="Preset" onClick={() => setPresetOpen(true)} value={optionLabel("style", stylePreset)} />
           <ControlPill label="Duration" value="5s" />
           <ControlPill label="Profile" value="768p" />
           <ControlPill label="Sound" value="On" />
@@ -228,6 +240,7 @@ export function VideoStudio() {
           {videos.map((asset) => (
             <MediaCard
               aspect="video"
+              imageSrc={mediaPlaceholder("video")}
               key={asset.id}
               label={asset.version.media_metadata.generation ? "Generated" : "Uploaded"}
               title={asset.name}
@@ -314,6 +327,14 @@ export function VideoStudio() {
           </div>
         </div>
       </Dialog>
+      <OptionPickerDialog
+        category="style"
+        onClose={() => setPresetOpen(false)}
+        onSelect={setStylePreset}
+        open={presetOpen}
+        title="Video Style Preset"
+        value={stylePreset}
+      />
     </div>
   );
 }

@@ -14,6 +14,7 @@ import {
   UploadDropzone
 } from "@techlit/ui";
 import { apiFetch, DEV_WORKSPACE_ID, fileToBase64 } from "@/lib/api";
+import { mediaPlaceholder } from "@/lib/placeholders";
 import type { Asset, ElementRecord, Project } from "@/lib/studio-types";
 
 interface ProjectWorkspaceContentProps {
@@ -167,6 +168,7 @@ export function ProjectWorkspaceContent({ slug }: ProjectWorkspaceContentProps) 
         {assets.map((asset) => (
           <MediaCard
             aspect={asset.kind as "image" | "video" | "audio"}
+            imageSrc={mediaPlaceholder(asset.kind)}
             key={asset.id}
             label={`${asset.kind} · ${asset.rights_status}`}
             title={asset.name}

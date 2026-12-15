@@ -3,6 +3,7 @@
 import { useEffect, useRef, useState } from "react";
 import { Badge, Button, Dialog, MediaCard, MediaGrid, UploadDropzone } from "@techlit/ui";
 import { apiFetch, DEV_WORKSPACE_ID, fileToBase64 } from "@/lib/api";
+import { mediaPlaceholder } from "@/lib/placeholders";
 import type { Asset } from "@/lib/studio-types";
 
 const bucketLabels = [
@@ -145,6 +146,7 @@ export function AssetsWorkspace() {
           {displayedAssets.map((asset) => (
             <MediaCard
               aspect={asset.kind as "image" | "video" | "audio"}
+              imageSrc={mediaPlaceholder(asset.kind)}
               key={asset.id}
               label={`${asset.kind} · ${asset.rights_status}`}
               title={asset.name}

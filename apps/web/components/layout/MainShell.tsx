@@ -5,21 +5,30 @@ import { usePathname } from "next/navigation";
 import type { ReactNode } from "react";
 import { useState } from "react";
 import { Badge, BudgetMeter, Button, CloudModeBadge, Popover } from "@techlit/ui";
+import { StudioSwitcher } from "@/components/layout/StudioSwitcher";
+import { StudioIcon } from "@/components/studio/StudioIcon";
 import { mainNavigation } from "@/lib/studio-mock";
 
 export function MainShell({ children }: { children: ReactNode }) {
   const pathname = usePathname();
   const [profileOpen, setProfileOpen] = useState(false);
+  const [studioSwitcherOpen, setStudioSwitcherOpen] = useState(false);
 
   return (
     <div className="techlit-ui techlit-main-shell">
       <header className="techlit-main-header">
-        <Link className="techlit-brand" href="/">
+        <button
+          aria-haspopup="dialog"
+          className="techlit-brand techlit-brand-trigger"
+          onClick={() => setStudioSwitcherOpen(true)}
+          type="button"
+        >
           <span className="techlit-brand-mark" aria-hidden="true">
             TL
           </span>
           <span>TechLIT Studio</span>
-        </Link>
+          <StudioIcon name="chevron-down" size={14} />
+        </button>
         <nav aria-label="Primary" className="techlit-main-nav">
           {mainNavigation.map((item) => (
             <Link aria-current={pathname === item.href ? "page" : undefined} href={item.href} key={item.href}>
@@ -65,6 +74,7 @@ export function MainShell({ children }: { children: ReactNode }) {
         </div>
       </header>
       {children}
+      <StudioSwitcher onClose={() => setStudioSwitcherOpen(false)} open={studioSwitcherOpen} />
     </div>
   );
 }

@@ -1,12 +1,14 @@
 "use client";
 
 import type { ReactNode } from "react";
+import { useState } from "react";
 import { Badge } from "./controls";
 
 export interface MediaCardProps {
   title: string;
   label: string;
   aspect?: "image" | "video" | "audio";
+  imageSrc?: string;
   children?: ReactNode;
 }
 
@@ -17,13 +19,32 @@ const gradients = [
   "linear-gradient(135deg, #3f3a2c, #17150f)"
 ];
 
-export function MediaCard({ title, label, aspect = "image", children }: MediaCardProps) {
+export function MediaCard({
+  title,
+  label,
+  aspect = "image",
+  imageSrc,
+  children
+}: MediaCardProps) {
+  const [imageFailed, setImageFailed] = useState(false);
   const gradient = gradients[title.length % gradients.length] ?? gradients[0];
   return (
     <article className="techlit-media-card" data-kind={aspect}>
-      <div aria-label={title} className="techlit-media-card__visual" role="img" style={{ background: gradient }}>
-        {aspect === "audio" ? "Audio" : aspect === "video" ? "Video" : "Image"}
-      </div>
+      {imageSrc && !imageFailed ? (
+        <img
+          alt={title}
+          aria-label={title}
+          className="techlit-media-card__image"
+          loading="lazy"
+          onError={() => setImageFailed(true)}
+          role="img"
+          src={imageSrc}
+        />
+      ) : (
+        <div aria-label={title} className="techlit-media-card__visual" role="img" style={{ background: gradient }}>
+          {aspect === "audio" ? "Audio" : aspect === "video" ? "Video" : "Image"}
+        </div>
+      )}
       <div className="techlit-media-card__actions">{children}</div>
       <div className="techlit-media-card__meta">
         <strong>{title}</strong>

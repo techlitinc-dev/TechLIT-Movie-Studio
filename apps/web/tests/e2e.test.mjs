@@ -20,6 +20,7 @@ test("Phase 01 through Phase 03 routes are present", () => {
     "app/settings/ops/page.tsx",
     "app/studio/page.tsx",
     "app/p/[projectSlug]/page.tsx",
+    "app/p/[projectSlug]/brief/page.tsx",
     "app/p/[projectSlug]/elements/page.tsx",
     "app/p/[projectSlug]/story/page.tsx",
     "app/p/[projectSlug]/shots/page.tsx",
@@ -30,12 +31,14 @@ test("Phase 01 through Phase 03 routes are present", () => {
     "app/p/[projectSlug]/[...section]/page.tsx",
     "components/layout/MainShell.tsx",
     "components/layout/StudioShell.tsx",
+    "components/layout/StudioSwitcher.tsx",
     "components/generators/ImageStudio.tsx",
     "components/generators/VideoStudio.tsx",
     "components/generators/AudioStudio.tsx",
     "components/assets/AssetsWorkspace.tsx",
     "components/cloud/CloudSettingsWorkspace.tsx",
     "components/cloud/OpsWorkspace.tsx",
+    "components/studio/ProjectBriefWorkspace.tsx",
     "components/studio/ElementsWorkspace.tsx",
     "components/studio/StoryWorkspace.tsx",
     "components/studio/ShotsWorkspace.tsx",
@@ -85,6 +88,21 @@ test("main and cinema shells preserve navigation and mode state semantics", () =
   assert.match(studio, /aria-pressed=\{mode === "image"\}/);
   assert.match(studio, /aria-pressed=\{mode === "video"\}/);
   assert.match(studio, /RunPod bii5d425kp/);
+  assert.match(main, /StudioSwitcher/);
+  assert.match(studio, /StudioSwitcher/);
+  const switcher = read("components/layout/StudioSwitcher.tsx");
+  assert.match(switcher, /Choose your studio/);
+  assert.match(switcher, /Cinema Studio/);
+  assert.match(switcher, /aria-current=\{studio\.active/);
+});
+
+test("Studio navigation has unique destinations and follows the active project", () => {
+  const studio = read("components/layout/StudioShell.tsx");
+  const paths = Array.from(studio.matchAll(/path: "([^"]*)"/g), (match) => match[1]);
+  assert.equal(new Set(paths).size, paths.length);
+  assert.match(studio, /const projectRoot = projectSlug/);
+  assert.match(studio, /key=\{href\}/);
+  assert.match(studio, /aria-expanded=\{directorOpen\}/);
 });
 
 test("Phase 02 workspaces use API-backed project, asset, and Element flows", () => {
@@ -121,6 +139,67 @@ test("Phase 03 workspaces expose scoped knowledge and prompt controls", () => {
   assert.match(shots, /prompts\/\$\{lane\}\/compile/);
   assert.match(shots, /\/v1\/prompt-versions\/\$\{selectedPrompt\.id\}/);
   assert.match(shots, /\/v1\/change-sets\/\$\{String\(change\.id\)\}\/apply/);
+});
+
+test("Project Brief uses live project knowledge and a focused reading layout", () => {
+  const page = read("app/p/[projectSlug]/brief/page.tsx");
+  const brief = read("components/studio/ProjectBriefWorkspace.tsx");
+  const shell = read("components/layout/StudioShell.tsx");
+  assert.match(page, /\/v1\/projects\/\$\{project\.id\}\/documents/);
+  assert.match(page, /showDirector=\{false\}/);
+  assert.match(brief, /Story foundation/);
+  assert.match(brief, /knowledgeDocuments/);
+  assert.match(brief, /role="progressbar"/);
+  assert.match(shell, /showDirector = true/);
+});
+
+test("Generated GPT Image Flare placeholders are wired into media cards", () => {
+  const media = read("../../packages/ui/src/media.tsx");
+  const helper = read("lib/placeholders.ts");
+  const imageStudio = read("components/generators/ImageStudio.tsx");
+  const videoStudio = read("components/generators/VideoStudio.tsx");
+  const audioStudio = read("components/generators/AudioStudio.tsx");
+
+  assert.match(media, /imageSrc\?: string/);
+  assert.match(media, /techlit-media-card__image/);
+  assert.match(helper, /\$\{normalized\}-placeholder\.webp/);
+  assert.match(helper, /hero-placeholder\.webp/);
+  for (const name of [
+    "image-placeholder.webp",
+    "video-placeholder.webp",
+    "audio-placeholder.webp",
+    "project-placeholder.webp",
+    "hero-placeholder.webp"
+  ]) {
+    assert.equal(existsSync(new URL(`public/placeholders/${name}`, root)), true, name);
+  }
+  assert.match(imageStudio, /mediaPlaceholder\("image"\)/);
+  assert.match(videoStudio, /mediaPlaceholder\("video"\)/);
+  assert.match(audioStudio, /mediaPlaceholder\("audio"\)/);
+});
+
+test("Option templates, eras, and presets expose generated visual thumbnails", () => {
+  const manifest = JSON.parse(read("lib/option-thumbnails.json"));
+  const shell = read("components/layout/StudioShell.tsx");
+  const imageStudio = read("components/generators/ImageStudio.tsx");
+  const videoStudio = read("components/generators/VideoStudio.tsx");
+  const optionPicker = read("components/options/OptionPickerDialog.tsx");
+
+  assert.match(optionPicker, /OptionCard/);
+  assert.match(optionPicker, /optionImage\(category, item\.slug\)/);
+  assert.match(shell, /activePicker/);
+  assert.match(shell, /Camera Setup/);
+  assert.match(shell, /Camera Movement/);
+  assert.match(imageStudio, /Cast Genre/);
+  assert.match(imageStudio, /Cast Era/);
+  assert.match(videoStudio, /Video Style Preset/);
+  for (const [category, items] of Object.entries(manifest)) {
+    assert.ok(items.length >= 4, `${category} should have visual options`);
+    for (const item of items) {
+      const path = `public/options/${category}/${item.slug}.webp`;
+      assert.equal(existsSync(new URL(path, root)), true, path);
+    }
+  }
 });
 
 test("Phase 09 Ops workspace exposes status, usage, backup, and launch checks", () => {

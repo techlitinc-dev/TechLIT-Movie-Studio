@@ -13,15 +13,17 @@ import {
   MediaCard,
   MediaGrid,
   ModelPicker,
+  OptionCard,
   Stepper
 } from "@techlit/ui";
+import { OptionPickerDialog } from "@/components/options/OptionPickerDialog";
 import { apiFetch, DEV_WORKSPACE_ID } from "@/lib/api";
+import { optionImage, optionLabel } from "@/lib/option-thumbnails";
+import { mediaPlaceholder } from "@/lib/placeholders";
 import type { Asset, Project } from "@/lib/studio-types";
 
 const castFieldLabels = [
-  ["genre", "Genre"],
   ["budget_in_millions", "Budget in millions"],
-  ["era", "Era"],
   ["archetype", "Archetype"],
   ["identity", "Identity"],
   ["physical_appearance", "Physical Appearance"],
@@ -29,10 +31,10 @@ const castFieldLabels = [
   ["outfit", "Outfit"]
 ] as const;
 
-const castDefaults: Record<(typeof castFieldLabels)[number][0], string> = {
-  genre: "Noir",
+const castDefaults: Record<(typeof castFieldLabels)[number][0] | "genre" | "era", string> = {
+  genre: "noir",
   budget_in_millions: "12",
-  era: "2011",
+  era: "modern",
   archetype: "Reluctant investigator",
   identity: "Maya Larkin",
   physical_appearance: "Late twenties, athletic build, short dark hair.",
@@ -56,6 +58,7 @@ export function ImageStudio() {
   const [selectedAsset, setSelectedAsset] = useState<Asset | null>(null);
   const [referencesOpen, setReferencesOpen] = useState(false);
   const [castOpen, setCastOpen] = useState(false);
+  const [castPicker, setCastPicker] = useState<"genre" | "era" | null>(null);
   const [locationOpen, setLocationOpen] = useState(false);
   const [editOpen, setEditOpen] = useState(false);
   const [castFields, setCastFields] = useState(castDefaults);
@@ -66,6 +69,9 @@ export function ImageStudio() {
     angle: "three-quarter wide",
     height: "eye level"
   });
+  const [locationPicker, setLocationPicker] = useState<"camera_setup" | "lighting" | null>(null);
+  const [locationCamera, setLocationCamera] = useState("modern_digital");
+  const [locationLighting, setLocationLighting] = useState("window_light");
   const [editGoal, setEditGoal] = useState("");
   const [referenceIds, setReferenceIds] = useState<string[]>([]);
   const [error, setError] = useState<string | null>(null);
@@ -159,7 +165,12 @@ export function ImageStudio() {
               secondary: locationForm.secondary
             }
           },
-          camera: { angle: locationForm.angle, height: locationForm.height },
+          camera: {
+            setup: optionLabel("camera_setup", locationCamera),
+            lighting: optionLabel("lighting", locationLighting),
+            angle: locationForm.angle,
+            height: locationForm.height
+          },
           parameters: { size: "2048x1152" },
           idempotency_key: `location-${crypto.randomUUID()}`
         })
@@ -229,6 +240,7 @@ export function ImageStudio() {
           {assets.map((asset) => (
             <MediaCard
               aspect="image"
+              imageSrc={mediaPlaceholder("image")}
               key={asset.id}
               label={asset.version.media_metadata.generation ? "Generated" : "Uploaded"}
               title={asset.name}
@@ -380,6 +392,22 @@ export function ImageStudio() {
           <p style={{ color: "var(--techlit-text-muted)", margin: 0 }}>
             Eight structured steps produce an H3 Image three-panel sheet and optional Character Element.
           </p>
+          <div className="techlit-quick-grid">
+            <OptionCard
+              description="Select the visual genre used to shape casting, wardrobe, and performance."
+              imageSrc={optionImage("genre", castFields.genre)}
+              onSelect={() => setCastPicker("genre")}
+              selected
+              title={`Genre: ${optionLabel("genre", castFields.genre)}`}
+            />
+            <OptionCard
+              description="Select the period lock used for wardrobe, technology, and production design."
+              imageSrc={optionImage("era", castFields.era)}
+              onSelect={() => setCastPicker("era")}
+              selected
+              title={`Era: ${optionLabel("era", castFields.era)}`}
+            />
+          </div>
           {castFieldLabels.map(([field, label]) => (
             <label className="techlit-field" key={field}>
               <span>{label}</span>
@@ -435,26 +463,20 @@ export function ImageStudio() {
                 value={locationForm.secondary}
               />
             </label>
-            <label className="techlit-field">
-              <span>Camera angle</span>
-              <input
-                className="techlit-input"
-                onChange={(event) =>
-                  setLocationForm((current) => ({ ...current, angle: event.target.value }))
-                }
-                value={locationForm.angle}
-              />
-            </label>
-            <label className="techlit-field">
-              <span>Camera height</span>
-              <input
-                className="techlit-input"
-                onChange={(event) =>
-                  setLocationForm((current) => ({ ...current, height: event.target.value }))
-                }
-                value={locationForm.height}
-              />
-            </label>
+            <OptionCard
+              description="Choose the capture system that matches the location plate's period and texture."
+              imageSrc={optionImage("camera_setup", locationCamera)}
+              onSelect={() => setLocationPicker("camera_setup")}
+              selected
+              title={`Camera: ${optionLabel("camera_setup", locationCamera)}`}
+            />
+            <OptionCard
+              description="Choose the lighting logic that controls source, direction, and exposure priority."
+              imageSrc={optionImage("lighting", locationLighting)}
+              onSelect={() => setLocationPicker("lighting")}
+              selected
+              title={`Lighting: ${optionLabel("lighting", locationLighting)}`}
+            />
           </div>
           <div>
             <Button onClick={() => void generateLocation()} variant="primary">
@@ -484,6 +506,38 @@ export function ImageStudio() {
           </div>
         </div>
       </Dialog>
+      <OptionPickerDialog
+        category="genre"
+        onClose={() => setCastPicker(null)}
+        onSelect={(slug) => setCastFields((current) => ({ ...current, genre: slug }))}
+        open={castPicker === "genre"}
+        title="Cast Genre"
+        value={castFields.genre}
+      />
+      <OptionPickerDialog
+        category="era"
+        onClose={() => setCastPicker(null)}
+        onSelect={(slug) => setCastFields((current) => ({ ...current, era: slug }))}
+        open={castPicker === "era"}
+        title="Cast Era"
+        value={castFields.era}
+      />
+      <OptionPickerDialog
+        category="camera_setup"
+        onClose={() => setLocationPicker(null)}
+        onSelect={setLocationCamera}
+        open={locationPicker === "camera_setup"}
+        title="Location Camera"
+        value={locationCamera}
+      />
+      <OptionPickerDialog
+        category="lighting"
+        onClose={() => setLocationPicker(null)}
+        onSelect={setLocationLighting}
+        open={locationPicker === "lighting"}
+        title="Location Lighting"
+        value={locationLighting}
+      />
     </div>
   );
 }

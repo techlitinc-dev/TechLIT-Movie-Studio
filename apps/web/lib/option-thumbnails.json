@@ -1,0 +1,59 @@
+{
+  "genre": [
+    { "slug": "action", "label": "Action", "description": "High-impact movement, stunts, vehicles, and urgent physical stakes." },
+    { "slug": "adventure", "label": "Adventure", "description": "Exploration, travel, wide landscapes, and a journey through danger." },
+    { "slug": "comedy", "label": "Comedy", "description": "Playful timing, expressive performances, awkward situations, and visual gags." },
+    { "slug": "drama", "label": "Drama", "description": "Intimate human conflict, restrained performance, and emotional consequence." },
+    { "slug": "thriller", "label": "Thriller", "description": "Suspense, surveillance, confined spaces, and mounting psychological pressure." },
+    { "slug": "horror", "label": "Horror", "description": "Fear, shadows, uncanny spaces, and threatening supernatural atmosphere." },
+    { "slug": "noir", "label": "Noir", "description": "Hard shadows, moral ambiguity, detectives, rain, and venetian-blind light." },
+    { "slug": "epic", "label": "Epic", "description": "Large-scale history, armies, monumental landscapes, and mythic scope." }
+  ],
+  "era": [
+    { "slug": "1960s", "label": "1960s", "description": "Mid-century fashion, analog film texture, classic cars, and warmer practical light." },
+    { "slug": "1970s", "label": "1970s", "description": "Seventies color palettes, grain, street realism, and retro wardrobe." },
+    { "slug": "1980s", "label": "1980s", "description": "Neon nightlife, retro electronics, bold color, and eighties fashion." },
+    { "slug": "1990s", "label": "1990s", "description": "Nineties urban realism, denim, analog cameras, and naturalistic light." },
+    { "slug": "2000s", "label": "2000s", "description": "Early digital-era texture, turn-of-century styling, and transitional technology." },
+    { "slug": "modern", "label": "Modern", "description": "Contemporary locations, current wardrobe, and clean modern digital cinema." }
+  ],
+  "style": [
+    { "slug": "general", "label": "General", "description": "Balanced cinematic coverage that adapts to the shot card without a fixed style." },
+    { "slug": "clean_digital", "label": "Clean Digital", "description": "Crisp modern digital capture, controlled contrast, and precise detail." },
+    { "slug": "film_grain", "label": "Film Grain", "description": "Organic 35mm grain, halation, and photochemical texture." },
+    { "slug": "neon_night", "label": "Neon Night", "description": "Night exteriors with neon signs, wet streets, and saturated color contrast." },
+    { "slug": "warm_vintage", "label": "Warm Vintage", "description": "Warm nostalgic color, soft contrast, and sun-faded photographic texture." },
+    { "slug": "documentary", "label": "Documentary", "description": "Available-light realism, handheld immediacy, and observational framing." },
+    { "slug": "high_fashion", "label": "High Fashion", "description": "Editorial styling, sculpted light, and graphic composition." },
+    { "slug": "horror_grunge", "label": "Horror Grunge", "description": "Dirty texture, sickly color, deep shadows, and abrasive atmosphere." }
+  ],
+  "camera_setup": [
+    { "slug": "modern_digital", "label": "Modern Digital", "description": "Contemporary large-sensor digital cinema camera with clean highlight handling." },
+    { "slug": "film_35mm", "label": "35mm Film", "description": "Classic 35mm motion-picture camera body, film magazine, and photochemical character." },
+    { "slug": "film_8mm", "label": "8mm Film", "description": "Compact retro 8mm film camera with heavy grain and nostalgic home-movie texture." },
+    { "slug": "dvc_camcorder", "label": "DVC Camcorder", "description": "Early digital camcorder with period-authentic video artifacts and direct flash." }
+  ],
+  "lens_character": [
+    { "slug": "clean_sharp", "label": "Clean Sharp", "description": "Neutral high-resolution optics with controlled contrast and minimal aberration." },
+    { "slug": "anamorphic", "label": "Anamorphic", "description": "Oval bokeh, horizontal flares, and widescreen cinematic character." },
+    { "slug": "vintage_anamorphic", "label": "Vintage Anamorphic", "description": "Older anamorphic glass with softer edges, flare, and organic rendering." },
+    { "slug": "warm_vintage", "label": "Warm Vintage", "description": "Warm-coated vintage primes with gentle contrast and creamy skin tones." },
+    { "slug": "halation_vintage", "label": "Halation Vintage", "description": "Strong red-orange halation around highlights and classic film bloom." }
+  ],
+  "lighting": [
+    { "slug": "practicals", "label": "Practicals", "description": "Motivated light from lamps, signs, screens, and visible room sources." },
+    { "slug": "window_light", "label": "Window", "description": "Soft directional daylight through a window with natural falloff." },
+    { "slug": "overhead_flat", "label": "Overhead Flat", "description": "Top-lit institutional softness with controlled shadows and even exposure." },
+    { "slug": "contre_jour", "label": "Contre-jour", "description": "Strong backlight with faces in shadow and rim-lit silhouettes." },
+    { "slug": "soft_cross", "label": "Soft Cross", "description": "Gentle key and cross-light with flattering modeled faces." },
+    { "slug": "silhouette", "label": "Silhouette", "description": "Subject reduced to a dark shape against a bright background." }
+  ],
+  "motion": [
+    { "slug": "static", "label": "Static", "description": "Locked-off composition with disciplined framing and no camera movement." },
+    { "slug": "dolly_in", "label": "Dolly In", "description": "Slow motivated push toward the subject for growing intimacy or pressure." },
+    { "slug": "crane_up", "label": "Crane Up", "description": "Rising camera move revealing scale, geography, or emotional distance." },
+    { "slug": "handheld", "label": "Handheld", "description": "Operator-held breathing movement with organic imperfect correction." },
+    { "slug": "orbit", "label": "Orbit", "description": "Controlled circular move around the subject while maintaining eyeline." },
+    { "slug": "crash_zoom", "label": "Crash Zoom", "description": "Fast dramatic zoom that punctuates a reveal or reaction." }
+  ]
+}

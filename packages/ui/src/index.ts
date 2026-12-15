@@ -59,4 +59,5 @@ export {
 } from "./composer";
 export { Inspector, type InspectorProps } from "./inspector";
 export { AudioWaveform, VideoPlayer } from "./players";
+export { OptionCard, OptionGrid, type OptionCardProps } from "./options";
 export { BudgetMeter, CloudModeBadge, type BudgetMeterProps, type CloudModeBadgeProps } from "./status";
