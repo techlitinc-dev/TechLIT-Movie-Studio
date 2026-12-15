@@ -37,5 +37,9 @@ def test_openapi_contains_core_contract(client):
         "/v1/cast-builders/generate",
         "/v1/location-builders/generate",
         "/v1/images/{asset_id}/edit",
+        "/v1/video/generations",
+        "/v1/videos/{asset_id}/edit",
+        "/v1/videos/{asset_id}/extract-audio",
+        "/v1/videos/{asset_id}/localize",
     ]:
         assert path in paths

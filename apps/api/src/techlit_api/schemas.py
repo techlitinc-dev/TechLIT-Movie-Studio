@@ -438,3 +438,34 @@ class ImageEditRequest(BaseModel):
     goal: str = Field(min_length=1, max_length=4000)
     preserve: list[str] = Field(default_factory=list)
     parameters: dict[str, object] = Field(default_factory=dict)
+
+
+class VideoGenerationRequest(BaseModel):
+    workspace_id: UUID
+    project_id: UUID | None = None
+    model_id: str = Field(min_length=2, max_length=120)
+    prompt: str = Field(min_length=1, max_length=12000)
+    parameters: dict[str, object] = Field(default_factory=dict)
+    references: list[dict[str, object]] = Field(default_factory=list)
+    keyframes: dict[str, object] = Field(default_factory=dict)
+    native_audio: bool = True
+    motion_control: dict[str, object] = Field(default_factory=dict)
+    idempotency_key: str | None = Field(default=None, min_length=8, max_length=200)
+
+
+class VideoEditRequest(BaseModel):
+    action: str = Field(
+        pattern="^(edit_video|extend|trim|reframe|upscale|remove_background|sdr_to_hdr|change_scene|relight|edit_color_palette)$"
+    )
+    model_id: str | None = Field(default=None, max_length=120)
+    goal: str = Field(default="", max_length=4000)
+    parameters: dict[str, object] = Field(default_factory=dict)
+    preserve: list[str] = Field(default_factory=list)
+
+
+class LocalizationRequest(BaseModel):
+    workspace_id: UUID
+    source_asset_id: UUID
+    target_language: str = Field(min_length=2, max_length=40)
+    translated_script: str = Field(min_length=1, max_length=8000)
+    voice_reference_asset_version_ids: list[UUID] = Field(default_factory=list)

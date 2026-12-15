@@ -113,6 +113,19 @@ test("Phase 03 workspaces expose scoped knowledge and prompt controls", () => {
   assert.match(shots, /\/v1\/change-sets\/\$\{String\(change\.id\)\}\/apply/);
 });
 
+test("Phase 06 Video and Audio workspaces use API-backed media operations", () => {
+  const video = read("components/generators/VideoStudio.tsx");
+  const audio = read("components/generators/AudioStudio.tsx");
+  assert.match(video, /\/v1\/assets/);
+  assert.match(video, /\/v1\/video\/generations/);
+  assert.match(video, /\/v1\/videos\/\$\{selectedVideo\.id\}\/edit/);
+  assert.match(video, /\/v1\/videos\/\$\{selectedVideo\.id\}\/extract-audio/);
+  assert.match(video, /Motion Control/);
+  assert.match(audio, /\/v1\/videos\/\$\{selectedVideo\.id\}\/extract-audio/);
+  assert.match(audio, /\/v1\/videos\/\$\{selectedVideo\.id\}\/localize/);
+  assert.match(audio, /Approved translated script/);
+});
+
 test("Phase 05 Image Studio uses API-backed generation and builders", () => {
   const image = read("components/generators/ImageStudio.tsx");
   assert.match(image, /\/v1\/assets/);

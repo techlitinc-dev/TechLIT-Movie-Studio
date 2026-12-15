@@ -1,32 +1,143 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import {
+  Badge,
   Button,
   ControlPill,
   CostEstimate,
   Dialog,
-  EmptyState,
+  Inspector,
   MediaCard,
   MediaGrid,
   ModelPicker,
-  ProcessingCard,
-  Stepper,
   Switch,
   Tabs,
   Textarea,
-  UploadDropzone,
   VideoPlayer
 } from "@techlit/ui";
-import { mediaItems } from "@/lib/studio-mock";
+import { apiFetch, DEV_WORKSPACE_ID } from "@/lib/api";
+import type { Asset } from "@/lib/studio-types";
+
+interface VideoGenerationResponse {
+  asset: Asset;
+  manifest: Record<string, unknown>;
+}
 
 export function VideoStudio() {
   const [tab, setTab] = useState("create");
+  const [videos, setVideos] = useState<Asset[]>([]);
+  const [images, setImages] = useState<Asset[]>([]);
   const [prompt, setPrompt] = useState("");
   const [model, setModel] = useState("minimax_h3_ref2va");
   const [multiShot, setMultiShot] = useState(false);
-  const [framePickerOpen, setFramePickerOpen] = useState(false);
-  const [batch, setBatch] = useState(1);
+  const [selectedVideo, setSelectedVideo] = useState<Asset | null>(null);
+  const [selectedImage, setSelectedImage] = useState<Asset | null>(null);
+  const [editAction, setEditAction] = useState("trim");
+  const [editGoal, setEditGoal] = useState("");
+  const [editOpen, setEditOpen] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  const [notice, setNotice] = useState<string | null>(null);
+
+  async function refresh() {
+    try {
+      const params = `workspace_id=${DEV_WORKSPACE_ID}&bucket=assets`;
+      const [videoData, imageData] = await Promise.all([
+        apiFetch<Asset[]>(`/v1/assets?${params}&kind=video`),
+        apiFetch<Asset[]>(`/v1/assets?${params}&kind=image`)
+      ]);
+      setVideos(videoData);
+      setImages(imageData);
+      if (!selectedVideo && videoData[0]) setSelectedVideo(videoData[0]);
+      if (!selectedImage && imageData[0]) setSelectedImage(imageData[0]);
+      setError(null);
+    } catch (cause) {
+      setError(cause instanceof Error ? cause.message : "Unable to load video studio data.");
+    }
+  }
+
+  async function generate() {
+    try {
+      const references = [];
+      if (tab === "motion") {
+        if (selectedVideo && selectedImage) {
+          references.push(
+            { role: "motion", asset_version_id: selectedVideo.version.id },
+            { role: "identity", asset_version_id: selectedImage.version.id }
+          );
+        }
+      } else if (selectedImage) {
+        references.push({ role: "identity", asset_version_id: selectedImage.version.id });
+      }
+      const keyframes =
+        model === "minimax_h3_fl2va" && selectedImage
+          ? { first_frame_asset_version_id: selectedImage.version.id }
+          : {};
+      const result = await apiFetch<VideoGenerationResponse>("/v1/video/generations", {
+        method: "POST",
+        body: JSON.stringify({
+          workspace_id: DEV_WORKSPACE_ID,
+          model_id: model,
+          prompt,
+          parameters: { width: 1344, height: 768, fps: 24, frame_count: 124 },
+          references,
+          keyframes,
+          native_audio: true,
+          motion_control:
+            tab === "motion" ? { copy_motion: true, copy_camera: true } : {},
+          idempotency_key: `video-${crypto.randomUUID()}`
+        })
+      });
+      setNotice(`Video generated: ${result.asset.name}`);
+      setSelectedVideo(result.asset);
+      setPrompt("");
+      await refresh();
+    } catch (cause) {
+      setError(cause instanceof Error ? cause.message : "Video generation failed.");
+    }
+  }
+
+  async function editSelected() {
+    if (!selectedVideo) return;
+    try {
+      const result = await apiFetch<VideoGenerationResponse>(
+        `/v1/videos/${selectedVideo.id}/edit`,
+        {
+          method: "POST",
+          body: JSON.stringify({
+            action: editAction,
+            goal: editGoal || `${editAction} operation`,
+            model_id: editAction === "extend" ? "minimax_h3_fl2va" : "minimax_h3_ref2va",
+            parameters: editAction === "trim" ? { in: 12, out: 100 } : {},
+            preserve: ["identity", "blocking", "dialogue", "grade"]
+          })
+        }
+      );
+      setEditOpen(false);
+      setNotice(`${editAction} committed as ${result.asset.name}`);
+      setSelectedVideo(result.asset);
+      await refresh();
+    } catch (cause) {
+      setError(cause instanceof Error ? cause.message : "Video edit failed.");
+    }
+  }
+
+  async function extractAudio() {
+    if (!selectedVideo) return;
+    try {
+      const result = await apiFetch<{ asset: Asset }>(
+        `/v1/videos/${selectedVideo.id}/extract-audio`,
+        { method: "POST", body: "{}" }
+      );
+      setNotice(`Audio extracted: ${result.asset.name}`);
+    } catch (cause) {
+      setError(cause instanceof Error ? cause.message : "Audio extraction failed.");
+    }
+  }
+
+  useEffect(() => {
+    void refresh();
+  }, []);
 
   return (
     <div className="techlit-generator-layout">
@@ -42,23 +153,46 @@ export function VideoStudio() {
           onChange={setTab}
         />
         <section className="techlit-card" style={{ display: "grid", gap: 10, padding: 12 }}>
-          <div style={{ alignItems: "center", display: "flex", justifyContent: "space-between" }}>
-            <div>
-              <strong>General</strong>
-              <div style={{ color: "var(--techlit-text-muted)", fontSize: 12 }}>CINEDANCE preset</div>
-            </div>
-            <Button onClick={() => setFramePickerOpen(true)} variant="ghost">
-                Change
-            </Button>
+          <strong>{tab === "motion" ? "Motion Control" : "General"}</strong>
+          <div style={{ color: "var(--techlit-text-muted)", fontSize: 12 }}>
+            {tab === "motion"
+              ? "Copy motion/camera behavior from the selected video to the selected image identity."
+              : "Compose a sealed Ref2VA shot or exact FL2VA keyframes."}
           </div>
-          <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 8 }}>
-            <button className="techlit-upload-dropzone" onClick={() => setFramePickerOpen(true)} style={{ minHeight: 96 }} type="button">
-              Start frame
-            </button>
-            <button className="techlit-upload-dropzone" onClick={() => setFramePickerOpen(true)} style={{ minHeight: 96 }} type="button">
-              End frame
-            </button>
-          </div>
+          <label className="techlit-field">
+            <span>Identity/first-frame image</span>
+            <select
+              className="techlit-select"
+              onChange={(event) =>
+                setSelectedImage(images.find((asset) => asset.id === event.target.value) ?? null)
+              }
+              value={selectedImage?.id ?? ""}
+            >
+              {images.map((asset) => (
+                <option key={asset.id} value={asset.id}>
+                  {asset.name}
+                </option>
+              ))}
+            </select>
+          </label>
+          {tab === "motion" ? (
+            <label className="techlit-field">
+              <span>Motion reference video</span>
+              <select
+                className="techlit-select"
+                onChange={(event) =>
+                  setSelectedVideo(videos.find((asset) => asset.id === event.target.value) ?? null)
+                }
+                value={selectedVideo?.id ?? ""}
+              >
+                {videos.map((asset) => (
+                  <option key={asset.id} value={asset.id}>
+                    {asset.name}
+                  </option>
+                ))}
+              </select>
+            </label>
+          ) : null}
           <div style={{ alignItems: "center", display: "flex", justifyContent: "space-between" }}>
             <span>Multi-shot</span>
             <Switch checked={multiShot} label="Multi-shot" onChange={setMultiShot} />
@@ -71,45 +205,113 @@ export function VideoStudio() {
           value={prompt}
         />
         <div style={{ display: "flex", flexWrap: "wrap", gap: 8 }}>
-          <ControlPill label="Enhance" value="On" />
-          <ControlPill label="Sound" value="On" />
+          <ModelPicker modality="video" onChange={setModel} value={model} />
           <ControlPill label="Duration" value="5s" />
           <ControlPill label="Profile" value="768p" />
-          <ModelPicker modality="video" onChange={setModel} value={model} />
-          <Stepper label="Candidate count" max={4} min={1} onChange={setBatch} value={batch} />
+          <ControlPill label="Sound" value="On" />
         </div>
         <div style={{ display: "grid", gap: 8 }}>
-          <CostEstimate amount={`$${(0.42 * batch).toFixed(2)}`} />
-          <Button variant="primary">Generate</Button>
+          <CostEstimate amount="$0.42" />
+          <Button disabled={!prompt.trim()} onClick={() => void generate()} variant="primary">
+            Generate
+          </Button>
+          <Button disabled={!selectedVideo || tab !== "edit"} onClick={() => setEditOpen(true)}>
+            Edit selected video
+          </Button>
         </div>
       </aside>
       <section className="techlit-generator-output" aria-label="Video history">
-        <Tabs
-          activeId="history"
-          items={[
-            { id: "history", label: "History" },
-            { id: "how", label: "How it works" }
-          ]}
-          label="Video output information"
-          onChange={() => undefined}
-        />
-        <VideoPlayer title="Ref2VA result player" />
-        <ProcessingCard description="A Ref2VA candidate is waiting for explicit cloud mode." title="Waiting for cloud" />
+        {error ? <p role="alert">{error}</p> : null}
+        {notice ? <p style={{ color: "var(--techlit-success)" }}>{notice}</p> : null}
+        <VideoPlayer title={selectedVideo?.name ?? "Video preview"} />
         <MediaGrid>
-          {mediaItems.filter((item) => item.kind === "video").map((item) => (
-            <MediaCard aspect="video" key={item.id} label={item.label} title={item.title} />
+          {videos.map((asset) => (
+            <MediaCard
+              aspect="video"
+              key={asset.id}
+              label={asset.version.media_metadata.generation ? "Generated" : "Uploaded"}
+              title={asset.name}
+            >
+              <Button onClick={() => setSelectedVideo(asset)} variant="ghost">
+                Open
+              </Button>
+            </MediaCard>
           ))}
+          {videos.length === 0 ? (
+            <div className="techlit-empty-state">
+              <h3>No videos yet</h3>
+              <p>Generate a Ref2VA shot or FL2VA keyframe.</p>
+            </div>
+          ) : null}
         </MediaGrid>
-        <EmptyState description="Upload an image or paste a frame from another generation." title="Make videos in one click" />
       </section>
-      <Dialog onClose={() => setFramePickerOpen(false)} open={framePickerOpen} title="Choose frame">
-        <div style={{ display: "grid", gap: 16 }}>
-          <UploadDropzone description="Upload a first or last frame" label="Upload file" />
-          <MediaGrid>
-            {mediaItems.filter((item) => item.kind === "image").map((item) => (
-              <MediaCard aspect="image" key={item.id} label={item.label} title={item.title} />
-            ))}
-          </MediaGrid>
+      {selectedVideo ? (
+        <Inspector
+          author="Video Studio"
+          details={[
+            { label: "Kind", value: selectedVideo.kind },
+            { label: "Rights", value: selectedVideo.rights_status },
+            { label: "SHA-256", value: selectedVideo.version.sha256.slice(0, 16) },
+            { label: "Bytes", value: String(selectedVideo.version.byte_size) }
+          ]}
+          edit={
+            <div className="techlit-menu">
+              <button onClick={() => setEditOpen(true)} type="button">
+                Edit video
+              </button>
+              <button onClick={() => void extractAudio()} type="button">
+                Extract audio
+              </button>
+              <a href={`${process.env.NEXT_PUBLIC_API_BASE_URL ?? "http://127.0.0.1:8000"}/v1/assets/${selectedVideo.id}/download`}>
+                Download
+              </a>
+            </div>
+          }
+          onClose={() => setSelectedVideo(null)}
+          prompt={String(
+            selectedVideo.version.media_metadata.generation
+              ? (selectedVideo.version.media_metadata.generation as { prompt?: string }).prompt ??
+                  selectedVideo.name
+              : selectedVideo.name
+          )}
+          title={selectedVideo.name}
+        />
+      ) : null}
+      <Dialog onClose={() => setEditOpen(false)} open={editOpen} title="Edit video">
+        <div style={{ display: "grid", gap: 12 }}>
+          <label className="techlit-field">
+            <span>Action</span>
+            <select
+              className="techlit-select"
+              onChange={(event) => setEditAction(event.target.value)}
+              value={editAction}
+            >
+              <option value="trim">Trim</option>
+              <option value="reframe">Reframe</option>
+              <option value="upscale">Upscale</option>
+              <option value="remove_background">Remove Background</option>
+              <option value="sdr_to_hdr">SDR to HDR</option>
+              <option value="edit_video">Edit video</option>
+              <option value="change_scene">Change scene</option>
+              <option value="relight">Relight</option>
+              <option value="extend">Extend</option>
+            </select>
+          </label>
+          <label className="techlit-field">
+            <span>Goal</span>
+            <textarea
+              className="techlit-textarea"
+              onChange={(event) => setEditGoal(event.target.value)}
+              placeholder="One narrow change and preservation requirements."
+              value={editGoal}
+            />
+          </label>
+          <div style={{ display: "flex", justifyContent: "flex-end", gap: 8 }}>
+            <Button onClick={() => setEditOpen(false)}>Cancel</Button>
+            <Button onClick={() => void editSelected()} variant="primary">
+              Commit edit
+            </Button>
+          </div>
         </div>
       </Dialog>
     </div>

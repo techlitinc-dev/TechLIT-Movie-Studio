@@ -20,11 +20,13 @@ from techlit_api.routes import (
     providers,
     story,
     studio,
+    video,
 )
 from techlit_api.services import ArtifactService, CloudService, JobService, LoRAImportService
 from techlit_api.settings import get_settings
 from techlit_api.story_service import StoryService
 from techlit_api.studio_service import StudioService
+from techlit_api.video_service import VideoStudioService
 from techlit_common.file_queue import FileQueue
 
 
@@ -51,12 +53,14 @@ def create_app() -> FastAPI:
         lora_service=lora_service,
     )
     image_service = ImageStudioService(studio_service=studio_service)
+    video_service = VideoStudioService(studio_service=studio_service)
 
     app.state.settings = settings
     app.state.studio_service = studio_service
     app.state.story_service = story_service
     app.state.execution_service = execution_service
     app.state.image_service = image_service
+    app.state.video_service = video_service
     app.state.job_service = job_service
     app.state.cloud_service = cloud_service
     app.state.lora_service = lora_service
@@ -82,6 +86,7 @@ def create_app() -> FastAPI:
     app.include_router(story.router)
     app.include_router(execution.router)
     app.include_router(image.router)
+    app.include_router(video.router)
 
     @app.on_event("shutdown")
     async def shutdown() -> None:
