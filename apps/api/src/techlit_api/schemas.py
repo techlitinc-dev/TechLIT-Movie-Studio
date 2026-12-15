@@ -121,3 +121,129 @@ class ArtifactUploadRequest(BaseModel):
         if "/" in value or "\\" in value or value in {".", ".."}:
             raise ValueError("Filename must not contain path segments.")
         return value
+
+
+class ProjectCreate(BaseModel):
+    workspace_id: UUID
+    title: str = Field(min_length=1, max_length=200)
+    slug: str | None = Field(default=None, min_length=1, max_length=200)
+
+
+class ProjectResponse(BaseModel):
+    id: UUID
+    workspace_id: UUID
+    slug: str
+    title: str
+    desired_mode: str
+    status: str
+    created_at: str
+
+
+class AssetUploadRequest(BaseModel):
+    workspace_id: UUID
+    project_id: UUID | None = None
+    filename: str = Field(min_length=1, max_length=240)
+    declared_content_type: str = Field(min_length=1, max_length=200)
+    content_base64: str = Field(min_length=1, max_length=140_000_000)
+    rights_status: str = Field(default="unknown", max_length=40)
+
+
+class AssetVersionResponse(BaseModel):
+    id: UUID
+    version: int
+    filename: str
+    content_type: str
+    byte_size: int
+    sha256: str
+    media_metadata: dict[str, object]
+
+
+class AssetResponse(BaseModel):
+    id: UUID
+    workspace_id: UUID
+    project_id: UUID | None
+    kind: str
+    name: str
+    review_status: str
+    rights_status: str
+    deleted_at: str | None
+    favorite: bool
+    version: AssetVersionResponse
+
+
+class ElementCreateRequest(BaseModel):
+    workspace_id: UUID
+    project_id: UUID
+    asset_id: UUID
+    category: str = Field(pattern="^(character|location|prop)$")
+    name: str = Field(min_length=1, max_length=200)
+    handle: str | None = Field(default=None, min_length=2, max_length=200)
+    version_label: str = Field(default="v1", max_length=80)
+    descriptor: str = Field(default="", max_length=4000)
+    performer: str | None = Field(default=None, max_length=200)
+    state: str = Field(default="clean", max_length=120)
+    custom_properties: dict[str, object] = Field(default_factory=dict)
+
+
+class ElementCreateFromAssetRequest(BaseModel):
+    workspace_id: UUID
+    project_id: UUID
+    category: str = Field(pattern="^(character|location|prop)$")
+    name: str = Field(min_length=1, max_length=200)
+    handle: str | None = Field(default=None, min_length=2, max_length=200)
+    version_label: str = Field(default="v1", max_length=80)
+    descriptor: str = Field(default="", max_length=4000)
+    performer: str | None = Field(default=None, max_length=200)
+    state: str = Field(default="clean", max_length=120)
+    custom_properties: dict[str, object] = Field(default_factory=dict)
+
+
+class ElementPatchRequest(BaseModel):
+    name: str | None = Field(default=None, min_length=1, max_length=200)
+    performer: str | None = Field(default=None, max_length=200)
+    creative_status: str | None = Field(default=None, max_length=40)
+    custom_properties: dict[str, object] | None = Field(default=None)
+
+
+class ElementVersionCreateRequest(BaseModel):
+    asset_id: UUID
+    version_label: str = Field(min_length=1, max_length=80)
+    descriptor: str = Field(default="", max_length=4000)
+    state: str = Field(default="clean", max_length=120)
+    approval_status: str = Field(default="draft", max_length=40)
+
+
+class ElementVersionPatchRequest(BaseModel):
+    descriptor: str | None = Field(default=None, max_length=4000)
+    state: str | None = Field(default=None, max_length=120)
+
+
+class ElementResponse(BaseModel):
+    id: UUID
+    workspace_id: UUID
+    project_id: UUID
+    category: str
+    name: str
+    handle: str
+    performer: str | None
+    creative_status: str
+    current_version_id: UUID | None
+    current_approval_status: str | None
+    current_descriptor: str | None
+
+
+class RightsUpdateRequest(BaseModel):
+    status: str = Field(pattern="^(unknown|approved|blocked)$")
+    rights_holder: str | None = Field(default=None, max_length=240)
+    permitted_scope: str | None = Field(default=None, max_length=1000)
+    territory: str | None = Field(default=None, max_length=120)
+
+
+class ReferenceValidateRequest(BaseModel):
+    asset_version_ids: list[UUID] = Field(min_length=1)
+
+
+class ProjectPackageImport(BaseModel):
+    package: dict[str, object]
+    workspace_id: UUID
+    title: str = Field(min_length=1, max_length=200)

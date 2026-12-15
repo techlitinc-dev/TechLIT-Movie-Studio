@@ -7,7 +7,10 @@ os.environ.setdefault("QUEUE_PATH", ".runtime/test-queue")
 import pytest
 from fastapi.testclient import TestClient
 
+from techlit_api.database import Base, engine
 from techlit_api.main import app
+
+Base.metadata.create_all(bind=engine)
 
 
 @pytest.fixture
@@ -19,5 +22,9 @@ def client() -> TestClient:
 def auth_headers() -> dict[str, str]:
     return {
         "X-Dev-User": "foundation-test",
-        "X-Dev-Permissions": "job:create,cloud:execute,lora:import,artifact:create",
+        "X-Dev-Permissions": (
+            "job:create,cloud:execute,lora:import,artifact:create,project:create,"
+            "project:export,asset:create,asset:review,element:create,element:approve,"
+            "rights:manage"
+        ),
     }

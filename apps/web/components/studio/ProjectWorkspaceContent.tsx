@@ -1,58 +1,293 @@
-import { Badge, EmptyState, Inspector, MediaCard, MediaGrid, ProcessingCard } from "@techlit/ui";
-import { elementReferences, mediaItems } from "@/lib/studio-mock";
+"use client";
 
-export function ProjectWorkspaceContent() {
+import Link from "next/link";
+import { useEffect, useRef, useState } from "react";
+import {
+  Badge,
+  Button,
+  Dialog,
+  EmptyState,
+  Inspector,
+  MediaCard,
+  MediaGrid,
+  ProcessingCard,
+  UploadDropzone
+} from "@techlit/ui";
+import { apiFetch, DEV_WORKSPACE_ID, fileToBase64 } from "@/lib/api";
+import type { Asset, ElementRecord, Project } from "@/lib/studio-types";
+
+interface ProjectWorkspaceContentProps {
+  slug: string;
+}
+
+export function ProjectWorkspaceContent({ slug }: ProjectWorkspaceContentProps) {
+  const [project, setProject] = useState<Project | null>(null);
+  const [assets, setAssets] = useState<Asset[]>([]);
+  const [elements, setElements] = useState<ElementRecord[]>([]);
+  const [selectedAsset, setSelectedAsset] = useState<Asset | null>(null);
+  const [uploadOpen, setUploadOpen] = useState(false);
+  const [elementOpen, setElementOpen] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  const [notice, setNotice] = useState<string | null>(null);
+  const [elementForm, setElementForm] = useState({
+    category: "character",
+    name: "",
+    descriptor: "",
+    state: "clean"
+  });
+  const fileInputRef = useRef<HTMLInputElement | null>(null);
+
+  async function refresh() {
+    try {
+      const found = await apiFetch<Project>(
+        `/v1/projects/by-slug/${slug}?workspace_id=${DEV_WORKSPACE_ID}`
+      );
+      setProject(found);
+      const [assetData, elementData] = await Promise.all([
+        apiFetch<Asset[]>(
+          `/v1/assets?workspace_id=${DEV_WORKSPACE_ID}&project_id=${found.id}&bucket=assets`
+        ),
+        apiFetch<ElementRecord[]>(
+          `/v1/elements?workspace_id=${DEV_WORKSPACE_ID}&project_id=${found.id}`
+        )
+      ]);
+      setAssets(assetData);
+      setElements(elementData);
+      setError(null);
+    } catch (cause) {
+      setError(cause instanceof Error ? cause.message : "Unable to load project workspace.");
+    }
+  }
+
+  async function uploadFile(file: File) {
+    if (!project) return;
+    try {
+      await apiFetch<Asset>("/v1/assets", {
+        method: "POST",
+        body: JSON.stringify({
+          workspace_id: DEV_WORKSPACE_ID,
+          project_id: project.id,
+          filename: file.name,
+          declared_content_type: file.type,
+          content_base64: await fileToBase64(file),
+          rights_status: "approved"
+        })
+      });
+      setUploadOpen(false);
+      setNotice(`${file.name} uploaded and checksummed.`);
+      await refresh();
+    } catch (cause) {
+      setError(cause instanceof Error ? cause.message : "Upload failed.");
+    }
+  }
+
+  async function createElement() {
+    if (!project || !selectedAsset) return;
+    try {
+      await apiFetch(`/v1/assets/${selectedAsset.id}/create-element`, {
+        method: "POST",
+        body: JSON.stringify({
+          workspace_id: DEV_WORKSPACE_ID,
+          project_id: project.id,
+          category: elementForm.category,
+          name: elementForm.name,
+          descriptor: elementForm.descriptor,
+          state: elementForm.state
+        })
+      });
+      setElementOpen(false);
+      setNotice(`Element ${elementForm.name} created from ${selectedAsset.name}.`);
+      setElementForm({ category: "character", name: "", descriptor: "", state: "clean" });
+      await refresh();
+    } catch (cause) {
+      setError(cause instanceof Error ? cause.message : "Unable to create Element.");
+    }
+  }
+
+  async function assetAction(asset: Asset, action: "favorite" | "trash") {
+    try {
+      await apiFetch(`/v1/assets/${asset.id}/${action}`, { method: "POST", body: "{}" });
+      await refresh();
+    } catch (cause) {
+      setError(cause instanceof Error ? cause.message : "Asset action failed.");
+    }
+  }
+
+  async function validateReference(asset: Asset) {
+    try {
+      const result = await apiFetch<{ status: string }>("/v1/references/validate", {
+        method: "POST",
+        body: JSON.stringify({ asset_version_ids: [asset.version.id] })
+      });
+      setNotice(`Reference approved for ${asset.name}: ${result.status}.`);
+    } catch (cause) {
+      setError(cause instanceof Error ? cause.message : "Reference validation failed.");
+    }
+  }
+
+  useEffect(() => {
+    void refresh();
+  }, [slug]);
+
+  if (error && !project) {
+    return <EmptyState description={error} title="Project unavailable" />;
+  }
+
   return (
     <div style={{ display: "grid", gap: 16 }}>
       <div style={{ alignItems: "center", display: "flex", justifyContent: "space-between", gap: 12 }}>
         <div>
-          <h1 style={{ margin: 0 }}>Test Ad</h1>
+          <h1 style={{ margin: 0 }}>{project?.title ?? slug}</h1>
           <p style={{ color: "var(--techlit-text-muted)", margin: "4px 0 0" }}>
-            Project Constitution locked · Pilot scene ready · Local execution
+            {assets.length} asset(s) · {elements.length} Element(s) · Local execution
           </p>
         </div>
-        <Badge tone="success">Private project</Badge>
+        <div style={{ display: "flex", gap: 8 }}>
+          <Badge tone="success">Private project</Badge>
+          <Button onClick={() => setUploadOpen(true)} variant="primary">
+            Upload
+          </Button>
+        </div>
       </div>
+      {error ? <p role="alert">{error}</p> : null}
+      {notice ? <p style={{ color: "var(--techlit-success)" }}>{notice}</p> : null}
       <MediaGrid>
-        {mediaItems.slice(0, 3).map((item) => (
-          <MediaCard aspect={item.kind as "image" | "video" | "audio"} key={item.id} label={item.label} title={item.title} />
+        {assets.map((asset) => (
+          <MediaCard
+            aspect={asset.kind as "image" | "video" | "audio"}
+            key={asset.id}
+            label={`${asset.kind} · ${asset.rights_status}`}
+            title={asset.name}
+          >
+            <Button onClick={() => setSelectedAsset(asset)} variant="ghost">
+              Open
+            </Button>
+            <Button onClick={() => void assetAction(asset, "favorite")} variant="ghost">
+              {asset.favorite ? "★" : "☆"}
+            </Button>
+            <Button onClick={() => void assetAction(asset, "trash")} variant="ghost">
+              Trash
+            </Button>
+          </MediaCard>
         ))}
-        <ProcessingCard description="Ref2VA candidate queued for cloud execution." title="Processing shot S045B" />
+        {assets.length === 0 ? (
+          <ProcessingCard description="Upload an approved image, video, or audio reference." title="No assets yet" />
+        ) : null}
       </MediaGrid>
       <EmptyState
-        action={<Badge tone="accent">Use @ to add approved Elements</Badge>}
-        description="Attach @char_Maya_v1, @loc_Boardwalk_Day_v2, or @prop_Driftline_v1 and generate a sealed shot."
-        title="Compose the next shot"
-      />
-      <Inspector
-        author="TechLIT Director"
-        details={[
-          { label: "Feature", value: "Cinema Studio Video" },
-          { label: "Route", value: "MiniMax H3 Ref2VA" },
-          { label: "Duration", value: "5s" },
-          { label: "Aspect", value: "16:9" },
-          { label: "Sound", value: "On" },
-          { label: "State", value: "Review required" }
-        ]}
-        edit={
-          <div className="techlit-menu">
-            <button type="button">Edit video</button>
-            <button type="button">Extend</button>
-            <button type="button">Trim</button>
-            <button type="button">Reframe</button>
-            <button type="button">Upscale</button>
-          </div>
-        }
-        info={
-          <div style={{ display: "flex", flexWrap: "wrap", gap: 8 }}>
-            {elementReferences.map((element) => (
-              <Badge key={element.id}>{element.label}</Badge>
+        action={
+          <div style={{ display: "flex", flexWrap: "wrap", gap: 8, justifyContent: "center" }}>
+            {elements.slice(0, 4).map((element) => (
+              <Badge key={element.id}>{element.handle}</Badge>
             ))}
+            <Link className="techlit-badge techlit-badge--accent" href={`/p/${slug}/elements`}>
+              Manage Elements
+            </Link>
           </div>
         }
-        prompt="@char_Maya_v1 sits at the counter of @loc_Boardwalk_Day_v2, holding one @prop_Driftline_v1 in her hand, takes a slow sip and smiles at the camera. Slow zoom in."
-        title="Shot inspector"
+        description="Create an approved character, location, or prop Element from an uploaded reference."
+        title="Build the project Canvas"
       />
+      {selectedAsset ? (
+        <Inspector
+          author="Project asset"
+          details={[
+            { label: "Kind", value: selectedAsset.kind },
+            { label: "Rights", value: selectedAsset.rights_status },
+            { label: "Review", value: selectedAsset.review_status },
+            { label: "SHA-256", value: selectedAsset.version.sha256.slice(0, 16) },
+            { label: "Bytes", value: String(selectedAsset.version.byte_size) }
+          ]}
+          edit={
+            <div className="techlit-menu">
+              <button
+                onClick={() => {
+                  setElementOpen(true);
+                }}
+                type="button"
+              >
+                Create element
+              </button>
+              <button onClick={() => void validateReference(selectedAsset)} type="button">
+                Validate @ reference
+              </button>
+              <button onClick={() => void assetAction(selectedAsset, "trash")} type="button">
+                Move to trash
+              </button>
+            </div>
+          }
+          onClose={() => setSelectedAsset(null)}
+          prompt={selectedAsset.version.media_metadata.detected_content_type as string}
+          title={selectedAsset.name}
+        />
+      ) : null}
+      <Dialog onClose={() => setUploadOpen(false)} open={uploadOpen} title="Upload project asset">
+        <div style={{ display: "grid", gap: 16 }}>
+          <UploadDropzone
+            description="PNG, JPEG, WebP, MP4, WAV, or MP3. MIME type and checksum are validated."
+            label="Choose media"
+            onUpload={() => fileInputRef.current?.click()}
+          />
+          <input
+            aria-label="Asset file"
+            hidden
+            onChange={(event) => {
+              const file = event.target.files?.[0];
+              if (file) void uploadFile(file);
+            }}
+            ref={fileInputRef}
+            type="file"
+          />
+        </div>
+      </Dialog>
+      <Dialog onClose={() => setElementOpen(false)} open={elementOpen} title="Create Element">
+        <div style={{ display: "grid", gap: 16 }}>
+          <label className="techlit-field">
+            <span>Category</span>
+            <select
+              className="techlit-select"
+              onChange={(event) =>
+                setElementForm((form) => ({ ...form, category: event.target.value }))
+              }
+              value={elementForm.category}
+            >
+              <option value="character">Character</option>
+              <option value="location">Location</option>
+              <option value="prop">Prop</option>
+            </select>
+          </label>
+          <label className="techlit-field">
+            <span>Name</span>
+            <input
+              className="techlit-input"
+              onChange={(event) => setElementForm((form) => ({ ...form, name: event.target.value }))}
+              placeholder="Maya Larkin"
+              value={elementForm.name}
+            />
+          </label>
+          <label className="techlit-field">
+            <span>Descriptor</span>
+            <textarea
+              className="techlit-textarea"
+              onChange={(event) =>
+                setElementForm((form) => ({ ...form, descriptor: event.target.value }))
+              }
+              placeholder="Age, build, posture, wardrobe, marks, state."
+              value={elementForm.descriptor}
+            />
+          </label>
+          <div style={{ display: "flex", justifyContent: "flex-end", gap: 8 }}>
+            <Button onClick={() => setElementOpen(false)}>Cancel</Button>
+            <Button
+              disabled={elementForm.name.trim().length === 0}
+              onClick={() => void createElement()}
+              variant="primary"
+            >
+              Create
+            </Button>
+          </div>
+        </div>
+      </Dialog>
     </div>
   );
 }

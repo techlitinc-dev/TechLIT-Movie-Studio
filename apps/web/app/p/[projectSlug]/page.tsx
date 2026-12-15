@@ -9,7 +9,7 @@ export default async function ProjectPage({ params }: ProjectPageProps) {
   const { projectSlug } = await params;
   return (
     <StudioShell title={projectSlug === "test-ad" ? "Test Ad" : projectSlug}>
-      <ProjectWorkspaceContent />
+      <ProjectWorkspaceContent slug={projectSlug} />
     </StudioShell>
   );
 }

@@ -20,5 +20,9 @@ def test_openapi_contains_core_contract(client):
         "/v1/projects/{project_id}/cloud-session",
         "/v1/lora-imports",
         "/v1/artifacts",
+        "/v1/projects",
+        "/v1/assets",
+        "/v1/elements",
+        "/v1/references/validate",
     ]:
         assert path in paths

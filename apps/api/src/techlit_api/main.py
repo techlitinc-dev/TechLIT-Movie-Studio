@@ -1,14 +1,16 @@
 from pathlib import Path
 
 from fastapi import FastAPI
+from fastapi.middleware.cors import CORSMiddleware
 
 from techlit_api import __version__
 from techlit_api.database import engine
 from techlit_api.errors import install_error_handlers
 from techlit_api.middleware import RequestContextMiddleware
-from techlit_api.routes import artifacts, cloud, health, jobs, lora, providers
+from techlit_api.routes import artifacts, cloud, health, jobs, lora, providers, studio
 from techlit_api.services import ArtifactService, CloudService, JobService, LoRAImportService
 from techlit_api.settings import get_settings
+from techlit_api.studio_service import StudioService
 from techlit_common.file_queue import FileQueue
 
 
@@ -27,13 +29,22 @@ def create_app() -> FastAPI:
     cloud_service = CloudService(settings=settings)
     lora_service = LoRAImportService(settings=settings, job_service=job_service)
     artifact_service = ArtifactService(Path(".runtime/artifacts"))
+    studio_service = StudioService(settings=settings, storage_root=Path(".runtime/asset-storage"))
 
     app.state.settings = settings
+    app.state.studio_service = studio_service
     app.state.job_service = job_service
     app.state.cloud_service = cloud_service
     app.state.lora_service = lora_service
     app.state.artifact_service = artifact_service
 
+    app.add_middleware(
+        CORSMiddleware,
+        allow_origins=["http://localhost:3000", "http://127.0.0.1:3000"],
+        allow_credentials=True,
+        allow_methods=["*"],
+        allow_headers=["*"],
+    )
     app.add_middleware(RequestContextMiddleware)
     install_error_handlers(app)
 
@@ -43,6 +54,7 @@ def create_app() -> FastAPI:
     app.include_router(cloud.router)
     app.include_router(lora.router)
     app.include_router(artifacts.router)
+    app.include_router(studio.router)
 
     @app.on_event("shutdown")
     async def shutdown() -> None:

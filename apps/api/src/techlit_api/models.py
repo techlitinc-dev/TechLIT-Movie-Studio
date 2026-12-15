@@ -288,3 +288,151 @@ class LoRAImport(Base):
     state: Mapped[str] = mapped_column(String(40), nullable=False, default="queued")
     manifest: Mapped[dict] = mapped_column(JSON, nullable=False, default=dict)
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow)
+
+
+class Folder(Base):
+    __tablename__ = "folder"
+
+    id: Mapped[str] = mapped_column(String(36), primary_key=True, default=new_id)
+    project_id: Mapped[str] = mapped_column(ForeignKey("project.id"), index=True)
+    name: Mapped[str] = mapped_column(String(200), nullable=False)
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow)
+
+
+class Element(Base):
+    __tablename__ = "element"
+
+    id: Mapped[str] = mapped_column(String(36), primary_key=True, default=new_id)
+    workspace_id: Mapped[str] = mapped_column(ForeignKey("workspace.id"), index=True)
+    project_id: Mapped[str] = mapped_column(ForeignKey("project.id"), index=True)
+    category: Mapped[str] = mapped_column(String(40), nullable=False, index=True)
+    name: Mapped[str] = mapped_column(String(200), nullable=False)
+    handle: Mapped[str] = mapped_column(String(200), nullable=False, index=True)
+    current_version_id: Mapped[str | None] = mapped_column(String(36))
+    performer: Mapped[str | None] = mapped_column(String(200))
+    creative_status: Mapped[str] = mapped_column(String(40), nullable=False, default="draft")
+    custom_properties: Mapped[dict] = mapped_column(JSON, nullable=False, default=dict)
+    folder_id: Mapped[str | None] = mapped_column(ForeignKey("folder.id"))
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow)
+    updated_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), default=utcnow, onupdate=utcnow
+    )
+
+    __table_args__ = (
+        UniqueConstraint("workspace_id", "handle", name="uq_element_workspace_handle"),
+    )
+
+
+class ElementVersion(Base):
+    __tablename__ = "element_version"
+
+    id: Mapped[str] = mapped_column(String(36), primary_key=True, default=new_id)
+    element_id: Mapped[str] = mapped_column(ForeignKey("element.id"), index=True)
+    version_label: Mapped[str] = mapped_column(String(80), nullable=False)
+    descriptor: Mapped[str] = mapped_column(Text, nullable=False, default="")
+    state: Mapped[str] = mapped_column(String(120), nullable=False, default="clean")
+    approval_status: Mapped[str] = mapped_column(String(40), nullable=False, default="draft")
+    parent_version_id: Mapped[str | None] = mapped_column(String(36))
+    content_hash: Mapped[str] = mapped_column(String(64), nullable=False)
+    created_by: Mapped[str] = mapped_column(String(200), nullable=False, default="system")
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow)
+
+    __table_args__ = (
+        UniqueConstraint("element_id", "version_label", name="uq_element_version_label"),
+    )
+
+
+class ElementMedia(Base):
+    __tablename__ = "element_media"
+
+    id: Mapped[str] = mapped_column(String(36), primary_key=True, default=new_id)
+    element_version_id: Mapped[str] = mapped_column(ForeignKey("element_version.id"), index=True)
+    asset_version_id: Mapped[str] = mapped_column(ForeignKey("asset_version.id"), index=True)
+    role: Mapped[str] = mapped_column(String(80), nullable=False, default="identity")
+    sort_order: Mapped[int] = mapped_column(Integer, nullable=False, default=0)
+
+
+class Asset(Base):
+    __tablename__ = "asset"
+
+    id: Mapped[str] = mapped_column(String(36), primary_key=True, default=new_id)
+    workspace_id: Mapped[str] = mapped_column(ForeignKey("workspace.id"), index=True)
+    project_id: Mapped[str | None] = mapped_column(ForeignKey("project.id"), index=True)
+    kind: Mapped[str] = mapped_column(String(40), nullable=False, index=True)
+    name: Mapped[str] = mapped_column(String(240), nullable=False)
+    source_job_id: Mapped[str | None] = mapped_column(ForeignKey("generation_job.id"))
+    review_status: Mapped[str] = mapped_column(String(40), nullable=False, default="draft")
+    rights_status: Mapped[str] = mapped_column(String(40), nullable=False, default="unknown")
+    current_version_id: Mapped[str | None] = mapped_column(String(36))
+    deleted_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow)
+
+
+class AssetVersion(Base):
+    __tablename__ = "asset_version"
+
+    id: Mapped[str] = mapped_column(String(36), primary_key=True, default=new_id)
+    asset_id: Mapped[str] = mapped_column(ForeignKey("asset.id"), index=True)
+    version: Mapped[int] = mapped_column(Integer, nullable=False)
+    filename: Mapped[str] = mapped_column(String(240), nullable=False)
+    content_type: Mapped[str] = mapped_column(String(200), nullable=False)
+    byte_size: Mapped[int] = mapped_column(Integer, nullable=False)
+    sha256: Mapped[str] = mapped_column(String(64), nullable=False)
+    storage_key: Mapped[str] = mapped_column(Text, nullable=False)
+    media_metadata: Mapped[dict] = mapped_column(JSON, nullable=False, default=dict)
+    source_asset_version_id: Mapped[str | None] = mapped_column(String(36))
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow)
+
+    __table_args__ = (UniqueConstraint("asset_id", "version", name="uq_asset_version"),)
+
+
+class Favorite(Base):
+    __tablename__ = "favorite"
+
+    id: Mapped[str] = mapped_column(String(36), primary_key=True, default=new_id)
+    asset_id: Mapped[str] = mapped_column(ForeignKey("asset.id"), index=True)
+    user_id: Mapped[str] = mapped_column(String(200), nullable=False, index=True)
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow)
+
+    __table_args__ = (UniqueConstraint("asset_id", "user_id", name="uq_favorite_asset_user"),)
+
+
+class RightsRecord(Base):
+    __tablename__ = "rights_record"
+
+    id: Mapped[str] = mapped_column(String(36), primary_key=True, default=new_id)
+    workspace_id: Mapped[str] = mapped_column(ForeignKey("workspace.id"), index=True)
+    project_id: Mapped[str | None] = mapped_column(ForeignKey("project.id"), index=True)
+    asset_id: Mapped[str | None] = mapped_column(ForeignKey("asset.id"), index=True)
+    element_id: Mapped[str | None] = mapped_column(ForeignKey("element.id"), index=True)
+    status: Mapped[str] = mapped_column(String(40), nullable=False, default="unknown")
+    rights_holder: Mapped[str | None] = mapped_column(String(240))
+    permitted_scope: Mapped[str | None] = mapped_column(Text)
+    territory: Mapped[str | None] = mapped_column(String(120))
+    expires_at: Mapped[str | None] = mapped_column(String(40))
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow)
+
+
+class ImportJob(Base):
+    __tablename__ = "import_job"
+
+    id: Mapped[str] = mapped_column(String(36), primary_key=True, default=new_id)
+    workspace_id: Mapped[str] = mapped_column(ForeignKey("workspace.id"), index=True)
+    project_id: Mapped[str | None] = mapped_column(ForeignKey("project.id"), index=True)
+    kind: Mapped[str] = mapped_column(String(40), nullable=False, default="elements_csv")
+    state: Mapped[str] = mapped_column(String(40), nullable=False, default="queued")
+    summary: Mapped[dict] = mapped_column(JSON, nullable=False, default=dict)
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow)
+
+
+class ExportJob(Base):
+    __tablename__ = "export_job"
+
+    id: Mapped[str] = mapped_column(String(36), primary_key=True, default=new_id)
+    workspace_id: Mapped[str] = mapped_column(ForeignKey("workspace.id"), index=True)
+    project_id: Mapped[str | None] = mapped_column(ForeignKey("project.id"), index=True)
+    kind: Mapped[str] = mapped_column(String(40), nullable=False, default="project_package")
+    state: Mapped[str] = mapped_column(String(40), nullable=False, default="succeeded")
+    storage_key: Mapped[str | None] = mapped_column(Text)
+    summary: Mapped[dict] = mapped_column(JSON, nullable=False, default=dict)
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow)

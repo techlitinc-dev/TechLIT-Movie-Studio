@@ -8,7 +8,7 @@ function read(path) {
   return readFileSync(new URL(path, root), "utf8");
 }
 
-test("Phase 01 routes are present", () => {
+test("Phase 01 and Phase 02 routes are present", () => {
   const routes = [
     "app/page.tsx",
     "app/image/page.tsx",
@@ -17,13 +17,15 @@ test("Phase 01 routes are present", () => {
     "app/assets/page.tsx",
     "app/studio/page.tsx",
     "app/p/[projectSlug]/page.tsx",
+    "app/p/[projectSlug]/elements/page.tsx",
     "app/p/[projectSlug]/[...section]/page.tsx",
     "components/layout/MainShell.tsx",
     "components/layout/StudioShell.tsx",
     "components/generators/ImageStudio.tsx",
     "components/generators/VideoStudio.tsx",
     "components/generators/AudioStudio.tsx",
-    "components/assets/AssetsWorkspace.tsx"
+    "components/assets/AssetsWorkspace.tsx",
+    "components/studio/ElementsWorkspace.tsx"
   ];
   for (const route of routes) {
     assert.equal(existsSync(new URL(route, root)), true, route);
@@ -66,4 +68,25 @@ test("main and cinema shells preserve navigation and mode state semantics", () =
   assert.match(studio, /aria-pressed=\{mode === "image"\}/);
   assert.match(studio, /aria-pressed=\{mode === "video"\}/);
   assert.match(studio, /RunPod bii5d425kp/);
+});
+
+test("Phase 02 workspaces use API-backed project, asset, and Element flows", () => {
+  const home = read("components/studio/CinemaHomeContent.tsx");
+  const project = read("components/studio/ProjectWorkspaceContent.tsx");
+  const assets = read("components/assets/AssetsWorkspace.tsx");
+  const elements = read("components/studio/ElementsWorkspace.tsx");
+  const api = read("lib/api.ts");
+
+  for (const source of [home, project, assets, elements]) {
+    assert.match(source, /apiFetch/);
+    assert.match(source, /DEV_WORKSPACE_ID/);
+  }
+  assert.match(home, /\/v1\/projects/);
+  assert.match(project, /\/v1\/assets/);
+  assert.match(project, /\/v1\/elements/);
+  assert.match(project, /create-element/);
+  assert.match(assets, /bucket=favorites/);
+  assert.match(assets, /bucket=trash/);
+  assert.match(elements, /element-versions\/\$\{element\.current_version_id\}\/approve/);
+  assert.match(api, /X-Dev-Permissions/);
 });
