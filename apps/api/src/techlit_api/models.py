@@ -436,3 +436,80 @@ class ExportJob(Base):
     storage_key: Mapped[str | None] = mapped_column(Text)
     summary: Mapped[dict] = mapped_column(JSON, nullable=False, default=dict)
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow)
+
+
+class StoryDocument(Base):
+    __tablename__ = "story_document"
+
+    id: Mapped[str] = mapped_column(String(36), primary_key=True, default=new_id)
+    project_id: Mapped[str] = mapped_column(ForeignKey("project.id"), index=True)
+    doc_type: Mapped[str] = mapped_column(String(80), nullable=False, index=True)
+    title: Mapped[str] = mapped_column(String(240), nullable=False)
+    revision: Mapped[int] = mapped_column(Integer, nullable=False, default=1)
+    content: Mapped[dict] = mapped_column(JSON, nullable=False, default=dict)
+    status: Mapped[str] = mapped_column(String(40), nullable=False, default="draft")
+    content_hash: Mapped[str] = mapped_column(String(64), nullable=False)
+    created_by: Mapped[str] = mapped_column(String(200), nullable=False, default="system")
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow)
+    updated_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), default=utcnow, onupdate=utcnow
+    )
+
+    __table_args__ = (
+        UniqueConstraint("project_id", "doc_type", "revision", name="uq_story_document_revision"),
+    )
+
+
+class ShotCard(Base):
+    __tablename__ = "shot_card"
+
+    id: Mapped[str] = mapped_column(String(36), primary_key=True, default=new_id)
+    project_id: Mapped[str] = mapped_column(ForeignKey("project.id"), index=True)
+    scene_id: Mapped[str] = mapped_column(String(80), nullable=False, index=True)
+    shot_id: Mapped[str] = mapped_column(String(80), nullable=False, index=True)
+    status: Mapped[str] = mapped_column(String(40), nullable=False, default="draft")
+    stale: Mapped[bool] = mapped_column(Boolean, nullable=False, default=False)
+    material: Mapped[dict] = mapped_column(JSON, nullable=False, default=dict)
+    direction: Mapped[dict] = mapped_column(JSON, nullable=False, default=dict)
+    camera: Mapped[dict] = mapped_column(JSON, nullable=False, default=dict)
+    edit: Mapped[dict] = mapped_column(JSON, nullable=False, default=dict)
+    execution: Mapped[dict] = mapped_column(JSON, nullable=False, default=dict)
+    content_hash: Mapped[str] = mapped_column(String(64), nullable=False)
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow)
+    updated_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), default=utcnow, onupdate=utcnow
+    )
+
+    __table_args__ = (UniqueConstraint("project_id", "shot_id", name="uq_shot_card_shot_id"),)
+
+
+class PromptVersion(Base):
+    __tablename__ = "prompt_version"
+
+    id: Mapped[str] = mapped_column(String(36), primary_key=True, default=new_id)
+    project_id: Mapped[str] = mapped_column(ForeignKey("project.id"), index=True)
+    shot_card_id: Mapped[str] = mapped_column(ForeignKey("shot_card.id"), index=True)
+    lane: Mapped[str] = mapped_column(String(40), nullable=False)
+    revision: Mapped[int] = mapped_column(Integer, nullable=False, default=1)
+    content: Mapped[str] = mapped_column(Text, nullable=False)
+    prompt_hash: Mapped[str] = mapped_column(String(64), nullable=False, index=True)
+    source_hash: Mapped[str] = mapped_column(String(64), nullable=False)
+    audit: Mapped[dict] = mapped_column(JSON, nullable=False, default=dict)
+    approval_status: Mapped[str] = mapped_column(String(40), nullable=False, default="draft")
+    stale: Mapped[bool] = mapped_column(Boolean, nullable=False, default=False)
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow)
+
+
+class ChangeSet(Base):
+    __tablename__ = "change_set"
+
+    id: Mapped[str] = mapped_column(String(36), primary_key=True, default=new_id)
+    project_id: Mapped[str] = mapped_column(ForeignKey("project.id"), index=True)
+    reason: Mapped[str] = mapped_column(Text, nullable=False)
+    record_type: Mapped[str] = mapped_column(String(120), nullable=False)
+    record_id: Mapped[str] = mapped_column(String(36), nullable=False)
+    payload: Mapped[dict] = mapped_column(JSON, nullable=False, default=dict)
+    affected: Mapped[dict] = mapped_column(JSON, nullable=False, default=dict)
+    status: Mapped[str] = mapped_column(String(40), nullable=False, default="proposed")
+    created_by: Mapped[str] = mapped_column(String(200), nullable=False, default="system")
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow)

@@ -25,6 +25,6 @@ def auth_headers() -> dict[str, str]:
         "X-Dev-Permissions": (
             "job:create,cloud:execute,lora:import,artifact:create,project:create,"
             "project:export,asset:create,asset:review,element:create,element:approve,"
-            "rights:manage"
+            "rights:manage,story:edit,ai:propose,prompt:compile,change:manage"
         ),
     }

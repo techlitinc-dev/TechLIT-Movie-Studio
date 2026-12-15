@@ -8,7 +8,7 @@ function read(path) {
   return readFileSync(new URL(path, root), "utf8");
 }
 
-test("Phase 01 and Phase 02 routes are present", () => {
+test("Phase 01 through Phase 03 routes are present", () => {
   const routes = [
     "app/page.tsx",
     "app/image/page.tsx",
@@ -18,6 +18,8 @@ test("Phase 01 and Phase 02 routes are present", () => {
     "app/studio/page.tsx",
     "app/p/[projectSlug]/page.tsx",
     "app/p/[projectSlug]/elements/page.tsx",
+    "app/p/[projectSlug]/story/page.tsx",
+    "app/p/[projectSlug]/shots/page.tsx",
     "app/p/[projectSlug]/[...section]/page.tsx",
     "components/layout/MainShell.tsx",
     "components/layout/StudioShell.tsx",
@@ -25,7 +27,9 @@ test("Phase 01 and Phase 02 routes are present", () => {
     "components/generators/VideoStudio.tsx",
     "components/generators/AudioStudio.tsx",
     "components/assets/AssetsWorkspace.tsx",
-    "components/studio/ElementsWorkspace.tsx"
+    "components/studio/ElementsWorkspace.tsx",
+    "components/studio/StoryWorkspace.tsx",
+    "components/studio/ShotsWorkspace.tsx"
   ];
   for (const route of routes) {
     assert.equal(existsSync(new URL(route, root)), true, route);
@@ -89,4 +93,19 @@ test("Phase 02 workspaces use API-backed project, asset, and Element flows", () 
   assert.match(assets, /bucket=trash/);
   assert.match(elements, /element-versions\/\$\{element\.current_version_id\}\/approve/);
   assert.match(api, /X-Dev-Permissions/);
+});
+
+test("Phase 03 workspaces expose scoped knowledge and prompt controls", () => {
+  const story = read("components/studio/StoryWorkspace.tsx");
+  const shots = read("components/studio/ShotsWorkspace.tsx");
+
+  assert.match(story, /\/v1\/projects\/\$\{project\.id\}\/documents/);
+  assert.match(story, /\/v1\/knowledge-packs:preview/);
+  assert.match(story, /\/v1\/ai\/tasks/);
+  assert.match(story, /\/v1\/ai-director\/proposals/);
+  assert.match(story, /no side effects until explicitly applied/);
+  assert.match(shots, /\/v1\/projects\/\$\{project\.id\}\/shot-cards/);
+  assert.match(shots, /prompts\/\$\{lane\}\/compile/);
+  assert.match(shots, /\/v1\/prompt-versions\/\$\{selectedPrompt\.id\}/);
+  assert.match(shots, /\/v1\/change-sets\/\$\{String\(change\.id\)\}\/apply/);
 });

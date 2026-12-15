@@ -44,3 +44,43 @@ export interface ElementRecord {
   current_approval_status: string | null;
   current_descriptor: string | null;
 }
+
+export interface StoryDocument {
+  id: string;
+  project_id: string;
+  doc_type: string;
+  title: string;
+  revision: number;
+  content: Record<string, unknown>;
+  status: "draft" | "locked" | string;
+  content_hash: string;
+}
+
+export interface ShotCard {
+  id: string;
+  project_id: string;
+  scene_id: string;
+  shot_id: string;
+  status: string;
+  stale: boolean;
+  material: Record<string, unknown>;
+  direction: Record<string, unknown>;
+  camera: Record<string, unknown>;
+  edit: Record<string, unknown>;
+  execution: Record<string, unknown>;
+  content_hash: string;
+}
+
+export interface PromptVersion {
+  id: string;
+  project_id: string;
+  shot_card_id: string;
+  lane: "image" | "video" | "acting" | string;
+  revision: number;
+  content: string;
+  prompt_hash: string;
+  source_hash: string;
+  audit: Record<string, unknown>;
+  approval_status: string;
+  stale: boolean;
+}

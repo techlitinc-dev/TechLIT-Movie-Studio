@@ -247,3 +247,121 @@ class ProjectPackageImport(BaseModel):
     package: dict[str, object]
     workspace_id: UUID
     title: str = Field(min_length=1, max_length=200)
+
+
+class StoryDocumentUpsert(BaseModel):
+    doc_type: str = Field(min_length=2, max_length=80)
+    title: str = Field(min_length=1, max_length=240)
+    content: dict[str, object] = Field(default_factory=dict)
+    status: str = Field(default="draft", pattern="^(draft|locked)$")
+
+
+class StoryDocumentResponse(BaseModel):
+    id: UUID
+    project_id: UUID
+    doc_type: str
+    title: str
+    revision: int
+    content: dict[str, object]
+    status: str
+    content_hash: str
+
+
+class ShotCardCreate(BaseModel):
+    scene_id: str = Field(min_length=1, max_length=80)
+    shot_id: str = Field(min_length=1, max_length=80)
+    material: dict[str, object] = Field(default_factory=dict)
+    direction: dict[str, object] = Field(default_factory=dict)
+    camera: dict[str, object] = Field(default_factory=dict)
+    edit: dict[str, object] = Field(default_factory=dict)
+    execution: dict[str, object] = Field(default_factory=dict)
+
+
+class ShotCardPatch(BaseModel):
+    material: dict[str, object] | None = None
+    direction: dict[str, object] | None = None
+    camera: dict[str, object] | None = None
+    edit: dict[str, object] | None = None
+    execution: dict[str, object] | None = None
+    status: str | None = Field(default=None, pattern="^(draft|approved|in_production|locked)$")
+
+
+class ShotCardResponse(BaseModel):
+    id: UUID
+    project_id: UUID
+    scene_id: str
+    shot_id: str
+    status: str
+    stale: bool
+    material: dict[str, object]
+    direction: dict[str, object]
+    camera: dict[str, object]
+    edit: dict[str, object]
+    execution: dict[str, object]
+    content_hash: str
+
+
+class PromptCompileRequest(BaseModel):
+    lane: str = Field(pattern="^(image|video|acting)$")
+    approved_only: bool = False
+
+
+class PromptPatchRequest(BaseModel):
+    section: str = Field(min_length=1, max_length=120)
+    content: str = Field(min_length=1)
+
+
+class PromptVersionResponse(BaseModel):
+    id: UUID
+    project_id: UUID
+    shot_card_id: UUID
+    lane: str
+    revision: int
+    content: str
+    prompt_hash: str
+    source_hash: str
+    audit: dict[str, object]
+    approval_status: str
+    stale: bool
+
+
+class KnowledgePackPreviewRequest(BaseModel):
+    task_type: str = Field(pattern="^(story|breakdown|image|video|acting|audit|translation)$")
+    project_id: UUID
+    scene_id: str | None = Field(default=None, max_length=80)
+    shot_id: str | None = Field(default=None, max_length=80)
+
+
+class TextTaskRunRequest(KnowledgePackPreviewRequest):
+    payload: dict[str, object] = Field(default_factory=dict)
+
+
+class TextTaskRunResponse(BaseModel):
+    task_type: str
+    knowledge_pack_hash: str
+    provider_request_id: str
+    output: dict[str, object]
+
+
+class ChangeSetCreate(BaseModel):
+    project_id: UUID
+    reason: str = Field(min_length=1, max_length=2000)
+    record_type: str = Field(min_length=2, max_length=120)
+    record_id: UUID
+    payload: dict[str, object] = Field(default_factory=dict)
+
+
+class ChangeSetResponse(BaseModel):
+    id: UUID
+    project_id: UUID
+    reason: str
+    record_type: str
+    record_id: UUID
+    affected: dict[str, object]
+    status: str
+
+
+class AIDirectorProposalRequest(BaseModel):
+    project_id: UUID
+    command: str = Field(min_length=1, max_length=2000)
+    payload: dict[str, object] = Field(default_factory=dict)

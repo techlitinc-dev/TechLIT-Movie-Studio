@@ -22,6 +22,7 @@ class Settings(BaseSettings):
     story_llm_base_url: str = "https://provider.example/v1"
     story_llm_api_key_secret: str | None = None
     story_llm_model: str = "approved-story-model"
+    story_llm_timeout_seconds: float = 120.0
     openai_api_key_secret: str | None = None
     gpt_image_model: str = "gpt-image-2"
     minimax_api_base_url: str = "https://api.minimax.io/v1"

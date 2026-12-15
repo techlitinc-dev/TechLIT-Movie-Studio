@@ -24,5 +24,10 @@ def test_openapi_contains_core_contract(client):
         "/v1/assets",
         "/v1/elements",
         "/v1/references/validate",
+        "/v1/projects/{project_id}/documents",
+        "/v1/knowledge-packs:preview",
+        "/v1/ai/tasks",
+        "/v1/projects/{project_id}/shot-cards",
+        "/v1/change-sets",
     ]:
         assert path in paths
