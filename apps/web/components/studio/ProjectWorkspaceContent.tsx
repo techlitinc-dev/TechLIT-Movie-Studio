@@ -125,6 +125,18 @@ export function ProjectWorkspaceContent({ slug }: ProjectWorkspaceContentProps) 
     }
   }
 
+  async function shareAsset(asset: Asset, scope: "review" | "publish") {
+    try {
+      const result = await apiFetch<{ public_url: string }>("/v1/asset-shares", {
+        method: "POST",
+        body: JSON.stringify({ asset_id: asset.id, scope })
+      });
+      setNotice(`${scope === "publish" ? "Published" : "Shared"} ${asset.name}: ${result.public_url}`);
+    } catch (cause) {
+      setError(cause instanceof Error ? cause.message : "Share failed.");
+    }
+  }
+
   useEffect(() => {
     void refresh();
   }, [slug]);
@@ -210,6 +222,12 @@ export function ProjectWorkspaceContent({ slug }: ProjectWorkspaceContentProps) 
               </button>
               <button onClick={() => void validateReference(selectedAsset)} type="button">
                 Validate @ reference
+              </button>
+              <button onClick={() => void shareAsset(selectedAsset, "review")} type="button">
+                Create review share
+              </button>
+              <button onClick={() => void shareAsset(selectedAsset, "publish")} type="button">
+                Publish approved asset
               </button>
               <button onClick={() => void assetAction(selectedAsset, "trash")} type="button">
                 Move to trash

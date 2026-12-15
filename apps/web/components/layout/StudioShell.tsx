@@ -22,6 +22,7 @@ const sidebarItems = [
   { href: "/p/test-ad/brief", label: "Project brief" },
   { href: "/p/test-ad/story", label: "Story" },
   { href: "/p/test-ad/shots", label: "Shots" },
+  { href: "/p/test-ad/sequence", label: "Sequence" },
   { href: "/p/test-ad/elements", label: "Elements" },
   { href: "/p/test-ad/canvas", label: "Canvas" },
   { href: "/p/test-ad/timeline", label: "Timeline" },

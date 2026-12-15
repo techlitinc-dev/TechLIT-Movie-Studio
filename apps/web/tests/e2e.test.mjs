@@ -22,6 +22,8 @@ test("Phase 01 through Phase 03 routes are present", () => {
     "app/p/[projectSlug]/elements/page.tsx",
     "app/p/[projectSlug]/story/page.tsx",
     "app/p/[projectSlug]/shots/page.tsx",
+    "app/p/[projectSlug]/sequence/page.tsx",
+    "app/p/[projectSlug]/canvas/page.tsx",
     "app/p/[projectSlug]/[...section]/page.tsx",
     "components/layout/MainShell.tsx",
     "components/layout/StudioShell.tsx",
@@ -32,7 +34,9 @@ test("Phase 01 through Phase 03 routes are present", () => {
     "components/cloud/CloudSettingsWorkspace.tsx",
     "components/studio/ElementsWorkspace.tsx",
     "components/studio/StoryWorkspace.tsx",
-    "components/studio/ShotsWorkspace.tsx"
+    "components/studio/ShotsWorkspace.tsx",
+    "components/studio/SequenceWorkspace.tsx",
+    "components/studio/CanvasWorkspace.tsx"
   ];
   for (const route of routes) {
     assert.equal(existsSync(new URL(route, root)), true, route);
@@ -111,6 +115,19 @@ test("Phase 03 workspaces expose scoped knowledge and prompt controls", () => {
   assert.match(shots, /prompts\/\$\{lane\}\/compile/);
   assert.match(shots, /\/v1\/prompt-versions\/\$\{selectedPrompt\.id\}/);
   assert.match(shots, /\/v1\/change-sets\/\$\{String\(change\.id\)\}\/apply/);
+});
+
+test("Phase 07 Canvas, Sequence, and share controls use project-scoped APIs", () => {
+  const canvas = read("components/studio/CanvasWorkspace.tsx");
+  const sequence = read("components/studio/SequenceWorkspace.tsx");
+  const project = read("components/studio/ProjectWorkspaceContent.tsx");
+  assert.match(canvas, /\/v1\/canvas-graphs/);
+  assert.match(canvas, /\/v1\/canvas-graphs\/\$\{String\(savedGraph\.id\)\}\/execute/);
+  assert.match(canvas, /Allowed models only/);
+  assert.match(sequence, /\/v1\/projects\/\$\{project\.id\}\/sequence-status/);
+  assert.match(sequence, /\/v1\/projects\/\$\{project\.id\}\/pilot-gate/);
+  assert.match(project, /\/v1\/asset-shares/);
+  assert.match(project, /Publish approved asset/);
 });
 
 test("Phase 06 Video and Audio workspaces use API-backed media operations", () => {

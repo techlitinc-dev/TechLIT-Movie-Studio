@@ -469,3 +469,32 @@ class LocalizationRequest(BaseModel):
     target_language: str = Field(min_length=2, max_length=40)
     translated_script: str = Field(min_length=1, max_length=8000)
     voice_reference_asset_version_ids: list[UUID] = Field(default_factory=list)
+
+
+class CanvasGraphUpsert(BaseModel):
+    project_id: UUID
+    name: str = Field(min_length=1, max_length=240)
+    graph: dict[str, object] = Field(default_factory=dict)
+
+
+class CanvasGraphResponse(BaseModel):
+    id: UUID
+    project_id: UUID
+    name: str
+    graph: dict[str, object]
+    status: str
+    content_hash: str
+
+
+class CanvasExecuteRequest(BaseModel):
+    target_node_id: str | None = Field(default=None, max_length=120)
+
+
+class AssetShareCreate(BaseModel):
+    asset_id: UUID
+    scope: str = Field(default="review", pattern="^(review|publish)$")
+    expires_at: str | None = Field(default=None, max_length=40)
+
+
+class AssetReviewRequest(BaseModel):
+    status: str = Field(pattern="^(draft|changes_requested|approved|rejected|stale)$")

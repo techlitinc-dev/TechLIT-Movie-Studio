@@ -533,3 +533,44 @@ class ChangeSet(Base):
     status: Mapped[str] = mapped_column(String(40), nullable=False, default="proposed")
     created_by: Mapped[str] = mapped_column(String(200), nullable=False, default="system")
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow)
+
+
+class CanvasGraph(Base):
+    __tablename__ = "canvas_graph"
+
+    id: Mapped[str] = mapped_column(String(36), primary_key=True, default=new_id)
+    project_id: Mapped[str] = mapped_column(ForeignKey("project.id"), index=True)
+    name: Mapped[str] = mapped_column(String(240), nullable=False)
+    graph: Mapped[dict] = mapped_column(JSON, nullable=False, default=dict)
+    status: Mapped[str] = mapped_column(String(40), nullable=False, default="draft")
+    content_hash: Mapped[str] = mapped_column(String(64), nullable=False)
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow)
+    updated_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), default=utcnow, onupdate=utcnow
+    )
+
+
+class CanvasExecution(Base):
+    __tablename__ = "canvas_execution"
+
+    id: Mapped[str] = mapped_column(String(36), primary_key=True, default=new_id)
+    graph_id: Mapped[str] = mapped_column(ForeignKey("canvas_graph.id"), index=True)
+    node_id: Mapped[str] = mapped_column(String(120), nullable=False, index=True)
+    inputs_hash: Mapped[str] = mapped_column(String(64), nullable=False, index=True)
+    output_asset_id: Mapped[str | None] = mapped_column(ForeignKey("asset.id"))
+    output_payload: Mapped[dict] = mapped_column(JSON, nullable=False, default=dict)
+    cache_hit: Mapped[bool] = mapped_column(Boolean, nullable=False, default=False)
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow)
+
+
+class AssetShare(Base):
+    __tablename__ = "asset_share"
+
+    id: Mapped[str] = mapped_column(String(36), primary_key=True, default=new_id)
+    asset_id: Mapped[str] = mapped_column(ForeignKey("asset.id"), index=True)
+    token: Mapped[str] = mapped_column(String(120), nullable=False, unique=True)
+    scope: Mapped[str] = mapped_column(String(40), nullable=False, default="review")
+    expires_at: Mapped[str | None] = mapped_column(String(40))
+    revoked_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    created_by: Mapped[str] = mapped_column(String(200), nullable=False, default="system")
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow)

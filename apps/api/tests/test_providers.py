@@ -41,5 +41,11 @@ def test_openapi_contains_core_contract(client):
         "/v1/videos/{asset_id}/edit",
         "/v1/videos/{asset_id}/extract-audio",
         "/v1/videos/{asset_id}/localize",
+        "/v1/canvas-graphs",
+        "/v1/canvas-graphs/{graph_id}/execute",
+        "/v1/projects/{project_id}/sequence-status",
+        "/v1/projects/{project_id}/pilot-gate",
+        "/v1/asset-shares",
+        "/v1/assets/{asset_id}/review",
     ]:
         assert path in paths
