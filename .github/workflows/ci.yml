@@ -1,0 +1,96 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+jobs:
+  foundation:
+    runs-on: ubuntu-latest
+
+    services:
+      postgres:
+        image: postgres:16-alpine
+        env:
+          POSTGRES_USER: techlit
+          POSTGRES_PASSWORD: techlit-ci
+          POSTGRES_DB: techlit
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U techlit -d techlit"
+          --health-interval 5s
+          --health-timeout 3s
+          --health-retries 12
+
+      redis:
+        image: redis:7-alpine
+        ports:
+          - 6379:6379
+        options: >-
+          --health-cmd "redis-cli ping"
+          --health-interval 5s
+          --health-timeout 3s
+          --health-retries 12
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: pnpm
+
+      - name: Enable Corepack
+        run: corepack enable
+
+      - name: Install Node dependencies
+        run: pnpm install --frozen-lockfile
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+
+      - name: Install Python packages
+        run: |
+          python -m pip install --upgrade pip
+          python -m pip install -e ./packages/techlit-common -e ./apps/api[dev] -e ./apps/worker[dev]
+
+      - name: Lint
+        run: pnpm lint
+
+      - name: Typecheck
+        run: pnpm typecheck
+
+      - name: Build
+        run: pnpm build
+
+      - name: Apply migrations
+        env:
+          APP_ENV: test
+          DATABASE_URL: postgresql+psycopg://techlit:techlit-ci@localhost:5432/techlit
+          QUEUE_PATH: .runtime/ci-queue
+        run: pnpm --filter @techlit/api migrate
+
+      - name: Test
+        env:
+          APP_ENV: test
+          DATABASE_URL: sqlite:///./techlit-ci-test.db
+          QUEUE_PATH: .runtime/ci-test-queue
+        run: pnpm test
+
+      - name: Upload reports
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: foundation-reports
+          path: |
+            **/coverage.xml
+            **/junit.xml
+            .runtime/**/*.jsonl
+          if-no-files-found: ignore

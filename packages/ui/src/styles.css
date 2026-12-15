@@ -1,0 +1,59 @@
+:root {
+  --techlit-bg: #0d0f10;
+  --techlit-surface: #17191b;
+  --techlit-surface-raised: #222528;
+  --techlit-border: #303336;
+  --techlit-text: #f4f5f2;
+  --techlit-text-muted: #a2a6a8;
+  --techlit-accent: #d7ff38;
+  --techlit-accent-text: #111400;
+  --techlit-danger: #ff6b73;
+  --techlit-radius: 12px;
+}
+
+.techlit-button {
+  min-height: 40px;
+  border: 1px solid var(--techlit-border);
+  border-radius: var(--techlit-radius);
+  padding: 0 16px;
+  background: var(--techlit-surface-raised);
+  color: var(--techlit-text);
+  font: inherit;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.techlit-button:focus-visible {
+  outline: 3px solid color-mix(in srgb, var(--techlit-accent) 70%, transparent);
+  outline-offset: 2px;
+}
+
+.techlit-button--primary {
+  border-color: var(--techlit-accent);
+  background: var(--techlit-accent);
+  color: var(--techlit-accent-text);
+}
+
+.techlit-badge {
+  display: inline-flex;
+  align-items: center;
+  min-height: 24px;
+  border: 1px solid var(--techlit-border);
+  border-radius: 999px;
+  padding: 0 10px;
+  background: var(--techlit-surface);
+  color: var(--techlit-text-muted);
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+
+.techlit-badge--cloud {
+  border-color: var(--techlit-accent);
+  color: var(--techlit-accent);
+}
+
+.techlit-badge--local {
+  color: var(--techlit-text-muted);
+}

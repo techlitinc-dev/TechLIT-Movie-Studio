@@ -1,0 +1,42 @@
+# Dependencies
+node_modules/
+.venv/
+venv/
+.tools/
+
+# Python
+__pycache__/
+*.py[cod]
+*.egg-info/
+.pytest_cache/
+.ruff_cache/
+.coverage
+coverage.xml
+htmlcov/
+
+# TypeScript / web
+dist/
+build/
+.next/
+out/
+*.tsbuildinfo
+
+# Environment and secrets
+.env
+.env.*
+!.env.example
+
+# Runtime and media scratch
+.runtime/
+*.db
+*.log
+tmp/
+temp/
+.jobs/
+models/
+outputs/
+
+# OS/editor
+.DS_Store
+.idea/
+.vscode/

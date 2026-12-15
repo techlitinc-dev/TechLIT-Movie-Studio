@@ -1,0 +1,24 @@
+def test_provider_discovery_is_allowlisted(client):
+    response = client.get("/v1/providers/media")
+    assert response.status_code == 200
+    assert [item["id"] for item in response.json()] == [
+        "minimax_h3_image",
+        "gpt_image",
+        "minimax_h3_ref2va",
+        "minimax_h3_fl2va",
+    ]
+
+
+def test_openapi_contains_core_contract(client):
+    response = client.get("/openapi.json")
+    assert response.status_code == 200
+    paths = response.json()["paths"]
+    for path in [
+        "/health/live",
+        "/v1/providers/media",
+        "/v1/jobs",
+        "/v1/projects/{project_id}/cloud-session",
+        "/v1/lora-imports",
+        "/v1/artifacts",
+    ]:
+        assert path in paths

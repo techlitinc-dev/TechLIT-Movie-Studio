@@ -1,0 +1,19 @@
+{
+  "name": "techlit-movie-studio",
+  "version": "0.0.0",
+  "private": true,
+  "packageManager": "pnpm@12.29.0",
+  "engines": {
+    "node": ">=22 <23",
+    "pnpm": ">=12 <13"
+  },
+  "scripts": {
+    "dev": "corepack pnpm -r --parallel dev",
+    "build": "corepack pnpm -r build",
+    "lint": "corepack pnpm -r lint && python3 -m ruff check apps packages",
+    "typecheck": "corepack pnpm -r typecheck",
+    "test": "corepack pnpm -r test && python3 -m pytest apps/api/tests packages/techlit-common/tests apps/worker/tests",
+    "test:e2e": "corepack pnpm --filter @techlit/web test:e2e",
+    "contracts:generate": "python3 apps/api/scripts/export_openapi.py && corepack pnpm --filter @techlit/contracts generate"
+  }
+}

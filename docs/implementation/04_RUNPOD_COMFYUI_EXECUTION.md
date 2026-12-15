@@ -21,9 +21,11 @@ Run approved H3 workflows on RunPod Pods created only by an explicit cloud sessi
 - ComfyUI worker with progress, recovery, cancellation, and output manifests.
 - Readiness, smoke, failure, and teardown runbooks.
 
-## 1. Prepare the persistent network volume
+## 1. Prepare the managed RunPod template and network volume
 
-Create the volume in the selected Secure Cloud data center. Upload models with RunPod's S3-compatible API before starting a Pod. Use multipart upload for large files and verify SHA-256 after upload.
+Configure the RunPod hub template with ID `bii5d425kp` for MiniMax self-hosting. The template provisions a Pod and persistent network volume, downloads the approved model cache into the volume, and removes the Pod after 20 minutes without active use. A later cloud session creates a new Pod against the same volume rather than recreating or re-downloading the model cache.
+
+Store the template ID and its pinned template revision/digest in deployment configuration. Poll RunPod Pod and network-volume state before acting on the 20-minute cleanup assumption; the controller must reconcile whether a session still has a live Pod, a stopped Pod, or no Pod.
 
 ```text
 /workspace/
@@ -48,6 +50,19 @@ Create the volume in the selected Secure Cloud data center. Upload models with R
 ```
 
 Do not assume H3 Image and H3 video share a text encoder unless both pinned workflows name the same file and revision. Model downloads are provisioning tasks performed before ordinary application startup, not a request-time fallback.
+
+### Import user-selected Civitai LoRAs
+
+Add a `LoRA Import` job that runs while the managed Pod is active:
+
+1. The UI accepts a Civitai LoRA URL. The backend restricts URL hosts to the configured Civitai allowlist, starting with `civitai.red`.
+2. The requester enters a display name, intended H3 workflow, strength/default notes, and license confirmation. Real-person, prohibited-content, and unclear-license records are rejected.
+3. The worker resolves the download URL, optionally authenticates with a configured Civitai secret, streams bytes directly to the network-volume LoRA directory using a temporary filename, and verifies the file with an integrity hash when the source supplies one.
+4. The completed file receives a stable versioned name, a sidecar manifest with source URL, source revision, fetched timestamp, checksum, bytes, uploader, license confirmation, and intended role.
+5. The model release is marked `draft` until a pilot test passes; production approval records ComfyUI version, workflow, strength, source revisions, and quality comparison.
+6. Failed or rejected imports are removed from the volume. An import never overwrites an approved LoRA.
+
+The UI lists imported LoRAs with source, license status, workflow compatibility, version, and approval state. Selecting one in the image/video workflow binds the exact manifest version; a bare filename is never sufficient.
 
 Each model manifest records source repository, upstream revision, file path, bytes, SHA-256, license snapshot, approved ComfyUI release, and qualification result.
 
@@ -117,7 +132,9 @@ The `RunPodController` calls create/start only when:
 
 Submitting a generation in local mode creates `waiting_for_cloud`. It cannot change mode implicitly.
 
-Create Pods from the pinned RunPod template with attached volume, immutable image digest, private service ports, secret references, and resource limits. Record Pod ID, template, GPU, data center, session, timestamps, and estimated hourly cost.
+Create Pods from the managed RunPod template `bii5d425kp` or attach the user-selected existing Pod from cloud settings. Record Pod ID, template, GPU, data center, network volume, session, timestamps, and estimated hourly cost. A user-selected Pod must belong to the same workspace and data center and expose the private worker port; cross-account and unverified Pods are rejected.
+
+The cloud-settings UI lists eligible existing Pods with name, GPU, data center, template, runtime, volume ID, and health state. `Use selected Pod` binds it to the current cloud session; `Create new Pod` uses the managed template and reconnects it to the persistent volume. The controller treats the 20-minute template cleanup as an external lifecycle event and reconciles the selected Pod through the RunPod API before every dispatch.
 
 ## 5. Implement Pod readiness
 
@@ -172,6 +189,12 @@ Cancellation updates the job, calls `/interrupt` when running, uploads any requi
 ```text
 POST /v1/projects/{id}/cloud-session
 GET  /v1/cloud-sessions/{id}
+POST /v1/cloud-sessions/{id}:bind-pod
+GET  /v1/runpods?eligible=1
+POST /v1/runpods/{id}:select
+POST /v1/lora-imports
+GET  /v1/lora-imports
+GET  /v1/lora-imports/{id}
 POST /v1/cloud-sessions/{id}:drain
 POST /v1/cloud-sessions/{id}:cancel
 GET  /v1/jobs/{id}
@@ -186,7 +209,9 @@ Show mode, Pod state, queue position, active node/progress, elapsed time, estima
 ## Acceptance gate
 
 - [ ] Every local-mode UI/API/worker path produces zero RunPod create/start calls.
-- [ ] Explicit cloud mode creates one Pod from the pinned template and volume.
+- [ ] Explicit cloud mode creates one Pod from template `bii5d425kp` against the persistent volume, or binds the Pod selected in settings.
+- [ ] A Pod removed by the template's 20-minute inactivity cleanup is detected before dispatch and recreated against the same volume.
+- [ ] A user-selected LoRA URL imports directly to the network volume, records license and provenance, and remains draft until pilot approval.
 - [ ] Pod readiness fails on a missing or altered model file without downloading a replacement.
 - [ ] H3 Image produces a valid image from the approved graph.
 - [ ] Ref2VA produces an MP4 with expected dimensions, 24 FPS video, valid frame count, and stereo audio.

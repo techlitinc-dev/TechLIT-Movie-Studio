@@ -1,0 +1,53 @@
+[build-system]
+requires = ["setuptools>=78"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "techlit-api"
+version = "0.0.0"
+description = "TechLIT AI Movie Studio control-plane API"
+requires-python = ">=3.12"
+dependencies = [
+  "fastapi>=0.116",
+  "uvicorn[standard]>=0.34",
+  "sqlalchemy>=2.0",
+  "pydantic>=2.10",
+  "pydantic-settings>=2.7",
+  "alembic>=1.15",
+  "psycopg[binary]>=3.2",
+  "redis>=6.2"
+]
+
+[project.optional-dependencies]
+dev = [
+  "pytest>=8.3",
+  "pytest-asyncio>=0.26",
+  "httpx>=0.28",
+  "ruff>=0.11"
+]
+
+[tool.setuptools.packages.find]
+where = ["src"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+pythonpath = [
+  "src",
+  "../../packages/techlit-common/src"
+]
+addopts = "-q"
+asyncio_default_fixture_loop_scope = "function"
+
+[tool.ruff]
+target-version = "py312"
+line-length = 100
+
+[tool.ruff.lint]
+select = ["B", "E", "F", "I", "UP"]
+ignore = ["B008"]
+
+[tool.ruff.lint.isort]
+known-first-party = ["techlit_api", "techlit_common"]
+
+[tool.ruff.lint.per-file-ignores]
+"alembic/**/*.py" = ["E402"]

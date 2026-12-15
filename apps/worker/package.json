@@ -1,0 +1,12 @@
+{
+  "name": "@techlit/worker",
+  "version": "0.0.0",
+  "private": true,
+  "scripts": {
+    "dev": "PYTHONPATH=src:../../packages/techlit-common/src python3 -m techlit_worker.main",
+    "build": "PYTHONPATH=src:../../packages/techlit-common/src python3 -m compileall src",
+    "lint": "python3 -m ruff check src tests",
+    "typecheck": "python3 -m ruff check src tests",
+    "test": "PYTHONPATH=src:../../packages/techlit-common/src python3 -m pytest"
+  }
+}

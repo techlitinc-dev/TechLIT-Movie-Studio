@@ -86,9 +86,11 @@ Parse configuration at process startup and fail on invalid values. Use secret re
 | `MINIMAX_API_BASE_URL` | Optional hosted MiniMax base URL |
 | `MINIMAX_API_KEY_SECRET` | Secret reference for hosted MiniMax |
 | `RUNPOD_API_KEY_SECRET` | Secret reference for RunPod control plane |
-| `RUNPOD_TEMPLATE_ID` | Pinned cloud template |
-| `RUNPOD_NETWORK_VOLUME_ID` | Persistent model/job volume |
+| `RUNPOD_TEMPLATE_ID` | Managed MiniMax template; production default `bii5d425kp` |
+| `RUNPOD_NETWORK_VOLUME_ID` | Persistent model/job volume created or reused by the managed template |
 | `RUNPOD_DATACENTER_ID` | Required volume/GPU data center |
+| `CIVITAI_ALLOWLIST` | LoRA URL host allowlist; production includes `civitai.red` |
+| `CIVITAI_API_KEY_SECRET` | Optional secret reference for permitted LoRA downloads |
 | `DEFAULT_EXECUTION_MODE` | Always `local` for a new project |
 
 Never expose variables containing credentials through a public/browser environment prefix. Add startup tests that reject missing secret references, unknown provider models, or a non-local default mode.
@@ -136,7 +138,7 @@ Implement migrations for:
 - `project`, `project_settings`, and `project_budget`.
 - `record_revision` for immutable version metadata.
 - `provider_profile` and `model_release` without plaintext secrets.
-- `generation_job`, `job_attempt`, and `job_event`.
+- `generation_job`, `job_attempt`, and `job_event`, including `lora_import` jobs.
 - `artifact`, `artifact_blob`, and `artifact_lineage`.
 - `cost_reservation` and `cost_ledger_entry`.
 - `audit_event` with actor, action, target, request ID, timestamp, and safe metadata.

@@ -1,0 +1,13 @@
+{
+  "name": "@techlit/api",
+  "version": "0.0.0",
+  "private": true,
+  "scripts": {
+    "dev": "PYTHONPATH=src:../../packages/techlit-common/src python3 -m uvicorn techlit_api.main:app --reload --host 127.0.0.1 --port 8000",
+    "build": "PYTHONPATH=src:../../packages/techlit-common/src python3 -m compileall src",
+    "lint": "python3 -m ruff check src tests",
+    "typecheck": "python3 -m ruff check src tests",
+    "test": "PYTHONPATH=src:../../packages/techlit-common/src python3 -m pytest",
+    "migrate": "PYTHONPATH=src:../../packages/techlit-common/src python3 -m alembic -c alembic.ini upgrade head"
+  }
+}
