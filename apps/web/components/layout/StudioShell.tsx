@@ -73,7 +73,7 @@ export function StudioShell({ title, children, showDirector = true }: StudioShel
   const projectRoot = projectSlug ? `/p/${projectSlug}` : "/p/test-ad";
   const [sidebarOpen, setSidebarOpen] = useState(false);
   const [studioSwitcherOpen, setStudioSwitcherOpen] = useState(false);
-  const [directorOpen, setDirectorOpen] = useState(true);
+  const [directorOpen, setDirectorOpen] = useState(false);
   const [mode, setMode] = useState<"image" | "video">("video");
   const [prompt, setPrompt] = useState("");
   const [model, setModel] = useState(mode === "image" ? "minimax_h3_image" : "minimax_h3_ref2va");
@@ -100,12 +100,6 @@ export function StudioShell({ title, children, showDirector = true }: StudioShel
   useEffect(() => {
     setSidebarOpen(false);
   }, [pathname]);
-
-  useEffect(() => {
-    if (window.matchMedia("(max-width: 767px)").matches) {
-      setDirectorOpen(false);
-    }
-  }, []);
 
   function switchMode(nextMode: "image" | "video") {
     setMode(nextMode);

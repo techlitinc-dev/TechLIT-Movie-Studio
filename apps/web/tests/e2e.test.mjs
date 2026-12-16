@@ -103,6 +103,7 @@ test("Studio navigation has unique destinations and follows the active project",
   assert.match(studio, /const projectRoot = projectSlug/);
   assert.match(studio, /key=\{href\}/);
   assert.match(studio, /aria-expanded=\{directorOpen\}/);
+  assert.match(studio, /const \[directorOpen, setDirectorOpen\] = useState\(false\)/);
 });
 
 test("Phase 02 workspaces use API-backed project, asset, and Element flows", () => {
